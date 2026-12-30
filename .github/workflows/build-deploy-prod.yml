@@ -53,7 +53,7 @@ on:
 
 jobs:
   build-and-deploy:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # versão fixa: o deploy não muda quando o GitHub troca a imagem
 
     # Protecção: prod só pode ser disparado a partir do branch prod
     environment: ${{ github.event.inputs.environment }}
@@ -185,11 +185,13 @@ jobs:
           github.event.inputs.run_sql_script == 'true' &&
           (github.event.inputs.deploy_api == 'true' || github.event.inputs.deploy_web == 'true')
         run: |
-          curl https://packages.microsoft.com/keys/microsoft.asc | sudo apt-key add -
-          curl https://packages.microsoft.com/config/ubuntu/22.04/prod.list \
-            | sudo tee /etc/apt/sources.list.d/msprod.list
+          # Este pacote traz o repositório e a chave da Microsoft (o apt-key já não existe)
+          . /etc/os-release
+          curl -fsSL -o /tmp/packages-microsoft-prod.deb \
+            "https://packages.microsoft.com/config/ubuntu/${VERSION_ID}/packages-microsoft-prod.deb"
+          sudo dpkg -i --force-confnew /tmp/packages-microsoft-prod.deb
           sudo apt-get update
-          sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18 unixodbc-dev
+          sudo ACCEPT_EULA=Y apt-get install -y mssql-tools18
           echo "/opt/mssql-tools18/bin" >> $GITHUB_PATH
 
       # -----------------------------
