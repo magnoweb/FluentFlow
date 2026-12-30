@@ -197,6 +197,8 @@ jobs:
       # -----------------------------
       # EXECUTE DATABASE SCRIPT
       # -----------------------------
+      # -I: QUOTED_IDENTIFIER ON, exigido pelos índices filtrados
+      # -b: um erro no SQL pára aqui o deploy, antes de publicar a API e a WEB
       - name: Run database migration script
         if: >
           env.DEPLOY_ENABLED == 'true' &&
@@ -208,7 +210,7 @@ jobs:
             -U "${{ secrets.DB_USER }}" \
             -P "${{ secrets.DB_PASS }}" \
             -d "${{ secrets.DB_NAME }}" \
-            -C \
+            -C -I -b \
             -i "${{ env.SQL_SCRIPT_PATH }}"
 
       # -----------------------------
