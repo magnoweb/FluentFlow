@@ -9,7 +9,7 @@ namespace FluentFlow.Web.Client.Services;
 
 public class ApiClient(HttpClient http)
 {
-    public string ApiBaseUrl => http.BaseAddress?.ToString();
+    public string? ApiBaseUrl => http.BaseAddress?.ToString();
     
     // ── Auth ──────────────────────────────────────────────────────────────────
     public Task<ApiResult<AuthResultDto>> RegisterAsync(RegisterDto dto) =>

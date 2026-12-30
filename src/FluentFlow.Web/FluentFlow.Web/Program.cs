@@ -59,7 +59,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddAuthorizationCore();
 
 // Serviços partilhados (servidor + WASM)
-var apiBaseUrl = builder.Configuration["AppSettings:ApiBaseUrl"];
+var apiBaseUrl = builder.Configuration["AppSettings:ApiBaseUrl"]
+    ?? throw new InvalidOperationException("AppSettings:ApiBaseUrl não configurado.");
 builder.Services.AddScoped<TokenAuthStateProvider>();
 builder.Services.AddScoped<AuthenticationStateProvider>(sp => sp.GetRequiredService<TokenAuthStateProvider>());
 builder.Services.AddScoped<AuthorizationMessageHandler>();

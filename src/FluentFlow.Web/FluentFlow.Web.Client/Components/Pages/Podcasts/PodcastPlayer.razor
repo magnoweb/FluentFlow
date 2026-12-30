@@ -48,7 +48,7 @@
                     <MudText Typo="Typo.h5" Style="flex:1">@ep.Title</MudText>
                     <MudIconButton Icon="@(_progress?.IsFavorite == true ? Icons.Material.Filled.Favorite : Icons.Material.Filled.FavoriteBorder)"
                                    Color="@(_progress?.IsFavorite == true ? Color.Error : Color.Default)"
-                                   Title="@Lang["Podcasts.Favorite"]" OnClick="ToggleFavoriteAsync" />
+                                   title="@Lang["Podcasts.Favorite"]" OnClick="ToggleFavoriteAsync" />
                     <MudTooltip Text="@(_progress?.IsCompleted == true ? Lang["Podcasts.MarkUnlistened"].Value : Lang["Podcasts.MarkListened"].Value)">
                         <MudIconButton Icon="@(_progress?.IsCompleted == true ? Icons.Material.Filled.Undo : Icons.Material.Filled.DoneAll)"
                                        OnClick="ToggleListenedAsync" />
@@ -127,16 +127,16 @@
 
                         <!-- Controlos -->
                         <MudStack Row Justify="Justify.Center" AlignItems="AlignItems.Center" Spacing="1" Class="my-2">
-                            <MudIconButton Icon="@Icons.Material.Filled.SkipPrevious" Title="@Lang["Podcasts.PreviousEpisode"]"
+                            <MudIconButton Icon="@Icons.Material.Filled.SkipPrevious" title="@Lang["Podcasts.PreviousEpisode"]"
                                            Disabled="@(_detail.PreviousEpisodeId is null)" OnClick="GoPreviousAsync" />
-                            <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" Title="@Lang["Podcasts.PreviousLine"]" OnClick="PreviousLineAsync" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Replay10" Title="-10s" OnClick="@(() => SkipAsync(-10))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowUpward" title="@Lang["Podcasts.PreviousLine"]" OnClick="PreviousLineAsync" />
+                            <MudIconButton Icon="@Icons.Material.Filled.Replay10" title="-10s" OnClick="@(() => SkipAsync(-10))" />
                             <MudFab Color="Color.Primary" Size="Size.Large" Disabled="@(!_audioReady)"
                                     StartIcon="@(_isPlaying ? Icons.Material.Filled.Pause : Icons.Material.Filled.PlayArrow)"
                                     OnClick="TogglePlayAsync" />
-                            <MudIconButton Icon="@Icons.Material.Filled.Forward10" Title="+10s" OnClick="@(() => SkipAsync(10))" />
-                            <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" Title="@Lang["Podcasts.NextLine"]" OnClick="NextLineAsync" />
-                            <MudIconButton Icon="@Icons.Material.Filled.SkipNext" Title="@Lang["Podcasts.NextEpisode"]"
+                            <MudIconButton Icon="@Icons.Material.Filled.Forward10" title="+10s" OnClick="@(() => SkipAsync(10))" />
+                            <MudIconButton Icon="@Icons.Material.Filled.ArrowDownward" title="@Lang["Podcasts.NextLine"]" OnClick="NextLineAsync" />
+                            <MudIconButton Icon="@Icons.Material.Filled.SkipNext" title="@Lang["Podcasts.NextEpisode"]"
                                            Disabled="@(_detail.NextEpisodeId is null)" OnClick="GoNextAsync" />
                         </MudStack>
 

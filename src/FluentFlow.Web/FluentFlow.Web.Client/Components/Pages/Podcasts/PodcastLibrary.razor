@@ -28,12 +28,12 @@
                     <MudText Typo="Typo.body2" Color="Color.Secondary">@Lang["Podcasts.Upload.Help"]</MudText>
 
                     <MudStack Row Spacing="2" Wrap="Wrap.Wrap" AlignItems="AlignItems.Center">
-                        <MudFileUpload @ref="_fileUpload" T="IReadOnlyList<IBrowserFile>" FilesChanged="OnUploadFilesChanged" Accept=".json,.mp3,.m4a,.ogg,.wav" Multiple MaximumFileCount="500" Disabled="_uploading">
-                            <ActivatorContent>
-                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FolderOpen" Disabled="_uploading">
+                        <MudFileUpload @ref="_fileUpload" T="IReadOnlyList<IBrowserFile>" FilesChanged="OnUploadFilesChanged" Accept=".json,.mp3,.m4a,.ogg,.wav" MaximumFileCount="500" Disabled="_uploading">
+                            <CustomContent Context="upload">
+                                <MudButton Variant="Variant.Outlined" OnClick="@upload.OpenFilePickerAsync" Color="Color.Primary" StartIcon="@Icons.Material.Filled.FolderOpen" Disabled="_uploading">
                                     @Lang["Podcasts.Upload.Select"]
                                 </MudButton>
-                            </ActivatorContent>
+                            </CustomContent>
                         </MudFileUpload>
                         @if (_uploadItems.Count > 0)
                         {
@@ -274,10 +274,10 @@
 
                                             <div class="podcast-row__actions" @onclick:stopPropagation="true">
                                                 <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline" Size="Size.Small"
-                                                               Title="@Lang["Podcasts.Delete"]" OnClick="@(() => DeleteAsync(ep))" />
+                                                               title="@Lang["Podcasts.Delete"]" OnClick="@(() => DeleteAsync(ep))" />
                                                 <MudIconButton Icon="@(ep.Progress?.IsFavorite == true ? Icons.Material.Filled.Favorite : Icons.Material.Filled.FavoriteBorder)"
                                                                Color="@(ep.Progress?.IsFavorite == true ? Color.Error : Color.Default)"
-                                                               Size="Size.Small" Title="@Lang["Podcasts.Favorite"]"
+                                                               Size="Size.Small" title="@Lang["Podcasts.Favorite"]"
                                                                OnClick="@(() => ToggleFavoriteAsync(ep))" />
                                                 @if (ep.Progress?.IsCompleted == true)
                                                 {

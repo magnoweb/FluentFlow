@@ -7,8 +7,8 @@
             {
                 <MudAlert Severity="Severity.Error" Dense>@_error</MudAlert>
             }
-            <MudTextField @bind-Value="_text" Label="@Lang["Courses.Lesson.English"]" Variant="Variant.Outlined" MaxLength="1000" AutoGrow Lines="2" Immediate AutoFocus />
-            <MudTextField @bind-Value="_translation" Label="@Lang["Courses.Lesson.Translation"]" Variant="Variant.Outlined" MaxLength="1000" AutoGrow Lines="2" />
+            <MudTextField @bind-Value="_text" Label="@Lang["Courses.Lesson.English"]" Variant="Variant.Outlined" MaxLength="1000" Lines="2" MaxLines="8" Immediate AutoFocus />
+            <MudTextField @bind-Value="_translation" Label="@Lang["Courses.Lesson.Translation"]" Variant="Variant.Outlined" MaxLength="1000" Lines="2" MaxLines="8" />
         </MudStack>
     </DialogContent>
     <DialogActions>
