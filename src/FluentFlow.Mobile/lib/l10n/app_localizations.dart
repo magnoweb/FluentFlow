@@ -165,7 +165,7 @@ abstract class AppLocalizations {
   /// No description provided for @navHome.
   ///
   /// In pt, this message translates to:
-  /// **'Início'**
+  /// **'Home'**
   String get navHome;
 
   /// No description provided for @navDecks.
@@ -173,6 +173,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Os meus Decks'**
   String get navDecks;
+
+  /// No description provided for @navDecksShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Decks'**
+  String get navDecksShort;
 
   /// No description provided for @navSessions.
   ///
@@ -855,8 +861,44 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDescription.
   ///
   /// In pt, this message translates to:
-  /// **'O FluentFlow é uma plataforma de estudo com repetição espaçada focada em listening e speaking.'**
+  /// **'O FluentFlow é uma plataforma para aprender idiomas, com foco em ouvir e falar.'**
   String get aboutDescription;
+
+  /// No description provided for @aboutCourses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aulas em vídeo com frases, áudios, PDF e notas. As frases podem ir para um deck.'**
+  String get aboutCourses;
+
+  /// No description provided for @aboutDecks.
+  ///
+  /// In pt, this message translates to:
+  /// **'Repetição espaçada: cada card volta na altura certa, para ouvir ou para falar.'**
+  String get aboutDecks;
+
+  /// No description provided for @aboutPodcasts.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diálogos do dia-a-dia com o texto sincronizado.'**
+  String get aboutPodcasts;
+
+  /// No description provided for @aboutOfflineTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem internet'**
+  String get aboutOfflineTitle;
+
+  /// No description provided for @aboutOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Estude os decks e as unidades descarregadas. O progresso é enviado quando voltar a haver ligação.'**
+  String get aboutOffline;
+
+  /// No description provided for @aboutWebOnly.
+  ///
+  /// In pt, this message translates to:
+  /// **'Na versão Web pode também criar e editar cards e decks, e fazer os quizzes e o treino rápido dos cursos.'**
+  String get aboutWebOnly;
 
   /// No description provided for @aboutWebNote.
   ///
@@ -1379,6 +1421,486 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Episódio eliminado.'**
   String get podcastsDeleted;
+
+  /// No description provided for @navCourses.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cursos'**
+  String get navCourses;
+
+  /// No description provided for @courseHomeSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aulas em vídeo, com frases e áudios'**
+  String get courseHomeSubtitle;
+
+  /// No description provided for @courseEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda não tem cursos'**
+  String get courseEmpty;
+
+  /// No description provided for @courseEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os cursos são adicionados com o CourseImporter, uma unidade de cada vez.'**
+  String get courseEmptyHint;
+
+  /// No description provided for @courseOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem ligação, e esta página ainda não foi aberta neste telemóvel. Ligue-se à internet e tente de novo.'**
+  String get courseOffline;
+
+  /// No description provided for @courseProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{done} de {total} aulas'**
+  String courseProgress(int done, int total);
+
+  /// No description provided for @courseContinueAt.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar em {position}'**
+  String courseContinueAt(String position);
+
+  /// No description provided for @courseStart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Começar'**
+  String get courseStart;
+
+  /// No description provided for @courseAllDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluiu todas as aulas disponíveis'**
+  String get courseAllDone;
+
+  /// No description provided for @courseWave.
+  ///
+  /// In pt, this message translates to:
+  /// **'Etapa {number}'**
+  String courseWave(int number);
+
+  /// No description provided for @courseUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Unidade {number}'**
+  String courseUnit(int number);
+
+  /// No description provided for @courseUnitNotFound.
+  ///
+  /// In pt, this message translates to:
+  /// **'Unidade não encontrada.'**
+  String get courseUnitNotFound;
+
+  /// No description provided for @courseDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Dia {number}'**
+  String courseDay(int number);
+
+  /// No description provided for @courseUnitDay.
+  ///
+  /// In pt, this message translates to:
+  /// **'Unidade {unit}, dia {day}'**
+  String courseUnitDay(int unit, int day);
+
+  /// No description provided for @coursePhraseCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} frases'**
+  String coursePhraseCount(int count);
+
+  /// No description provided for @courseTypeDialogue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diálogo'**
+  String get courseTypeDialogue;
+
+  /// No description provided for @courseTypeGrammar.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gramática'**
+  String get courseTypeGrammar;
+
+  /// No description provided for @courseTypePronunciation.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pronúncia'**
+  String get courseTypePronunciation;
+
+  /// No description provided for @courseTypeNativeTalk.
+  ///
+  /// In pt, this message translates to:
+  /// **'Fala nativa'**
+  String get courseTypeNativeTalk;
+
+  /// No description provided for @courseTypeDrill.
+  ///
+  /// In pt, this message translates to:
+  /// **'Treino rápido'**
+  String get courseTypeDrill;
+
+  /// No description provided for @courseTypeWrapUp.
+  ///
+  /// In pt, this message translates to:
+  /// **'Revisão'**
+  String get courseTypeWrapUp;
+
+  /// No description provided for @courseAudioDialogueOnce.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diálogo, uma vez'**
+  String get courseAudioDialogueOnce;
+
+  /// No description provided for @courseAudioDialogueThreeTimes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Diálogo, três vezes'**
+  String get courseAudioDialogueThreeTimes;
+
+  /// No description provided for @courseAudioLesson.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudio da aula'**
+  String get courseAudioLesson;
+
+  /// No description provided for @courseLessonMarkDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Concluir aula'**
+  String get courseLessonMarkDone;
+
+  /// No description provided for @courseLessonDone.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aula concluída'**
+  String get courseLessonDone;
+
+  /// No description provided for @courseLessonUndo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Marcar como por concluir'**
+  String get courseLessonUndo;
+
+  /// No description provided for @courseLessonFinished.
+  ///
+  /// In pt, this message translates to:
+  /// **'Chegou ao fim da aula. Pratique agora as frases.'**
+  String get courseLessonFinished;
+
+  /// No description provided for @courseNextIs.
+  ///
+  /// In pt, this message translates to:
+  /// **'A seguir: {title}'**
+  String courseNextIs(String title);
+
+  /// No description provided for @courseTabPhrases.
+  ///
+  /// In pt, this message translates to:
+  /// **'Frases'**
+  String get courseTabPhrases;
+
+  /// No description provided for @courseTabAudio.
+  ///
+  /// In pt, this message translates to:
+  /// **'Áudios'**
+  String get courseTabAudio;
+
+  /// No description provided for @courseTabMaterial.
+  ///
+  /// In pt, this message translates to:
+  /// **'Material'**
+  String get courseTabMaterial;
+
+  /// No description provided for @courseTabNotes.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas'**
+  String get courseTabNotes;
+
+  /// No description provided for @courseReveal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver tradução'**
+  String get courseReveal;
+
+  /// No description provided for @coursePlayAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ouvir todas'**
+  String get coursePlayAll;
+
+  /// No description provided for @courseStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar'**
+  String get courseStop;
+
+  /// No description provided for @coursePause.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pausar'**
+  String get coursePause;
+
+  /// No description provided for @courseFullscreen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ecrã inteiro'**
+  String get courseFullscreen;
+
+  /// No description provided for @courseOpenPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir PDF'**
+  String get courseOpenPdf;
+
+  /// No description provided for @coursePdfError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível abrir o PDF.'**
+  String get coursePdfError;
+
+  /// No description provided for @courseNotesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'As suas notas desta aula'**
+  String get courseNotesLabel;
+
+  /// No description provided for @courseNotesHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Guardadas automaticamente.'**
+  String get courseNotesHint;
+
+  /// No description provided for @courseVideoError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível carregar o vídeo. Verifique a ligação.'**
+  String get courseVideoError;
+
+  /// No description provided for @courseSaveError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível guardar. Verifique a ligação.'**
+  String get courseSaveError;
+
+  /// No description provided for @courseDeckAdd.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar ao deck'**
+  String get courseDeckAdd;
+
+  /// No description provided for @courseDeckAddMany.
+  ///
+  /// In pt, this message translates to:
+  /// **'Adicionar ao deck ({count})'**
+  String courseDeckAddMany(int count);
+
+  /// No description provided for @courseDeckInDeck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já está no deck'**
+  String get courseDeckInDeck;
+
+  /// No description provided for @courseDeckReviewFirst.
+  ///
+  /// In pt, this message translates to:
+  /// **'Reveja a frase na web antes de a adicionar'**
+  String get courseDeckReviewFirst;
+
+  /// No description provided for @courseDeckAdded.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 frase adicionada ao deck.} other{{count} frases adicionadas ao deck.}}'**
+  String courseDeckAdded(int count);
+
+  /// No description provided for @courseDeckAlreadyThere.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada a adicionar: as frases já estão no deck.'**
+  String get courseDeckAlreadyThere;
+
+  /// No description provided for @courseOpenDeck.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir deck do curso'**
+  String get courseOpenDeck;
+
+  /// No description provided for @courseOpenDeckShort.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abrir deck'**
+  String get courseOpenDeckShort;
+
+  /// No description provided for @courseDownload.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descarregar'**
+  String get courseDownload;
+
+  /// No description provided for @courseDownloadUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descarregar unidade'**
+  String get courseDownloadUnit;
+
+  /// No description provided for @courseDownloadHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Para ver as aulas sem internet'**
+  String get courseDownloadHint;
+
+  /// No description provided for @courseDownloadContinue.
+  ///
+  /// In pt, this message translates to:
+  /// **'Continuar o download'**
+  String get courseDownloadContinue;
+
+  /// No description provided for @courseDownloadPartial.
+  ///
+  /// In pt, this message translates to:
+  /// **'Incompleto: {size} no telemóvel'**
+  String courseDownloadPartial(String size);
+
+  /// No description provided for @courseDownloadTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Descarregar {size}?'**
+  String courseDownloadTitle(String size);
+
+  /// No description provided for @courseDownloadKeepOpen.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mantenha a app aberta até terminar. Se parar a meio, continua de onde ficou.'**
+  String get courseDownloadKeepOpen;
+
+  /// No description provided for @courseDownloadMobileData.
+  ///
+  /// In pt, this message translates to:
+  /// **'Está a usar dados móveis. Se puder, espere por uma rede Wi-Fi.'**
+  String get courseDownloadMobileData;
+
+  /// No description provided for @courseDownloadWaiting.
+  ///
+  /// In pt, this message translates to:
+  /// **'À espera'**
+  String get courseDownloadWaiting;
+
+  /// No description provided for @courseDownloadProgress.
+  ///
+  /// In pt, this message translates to:
+  /// **'{received} de {total}'**
+  String courseDownloadProgress(String received, String total);
+
+  /// No description provided for @courseDownloadStop.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parar o download'**
+  String get courseDownloadStop;
+
+  /// No description provided for @courseDownloaded.
+  ///
+  /// In pt, this message translates to:
+  /// **'Disponível sem internet'**
+  String get courseDownloaded;
+
+  /// No description provided for @courseDownloadDelete.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar o download'**
+  String get courseDownloadDelete;
+
+  /// No description provided for @courseDownloadDeleteText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os ficheiros saem deste telemóvel. O progresso e as notas mantêm-se.'**
+  String get courseDownloadDeleteText;
+
+  /// No description provided for @courseDownloadError.
+  ///
+  /// In pt, this message translates to:
+  /// **'O download falhou. Verifique a ligação e o espaço livre e tente de novo.'**
+  String get courseDownloadError;
+
+  /// No description provided for @navDownloads.
+  ///
+  /// In pt, this message translates to:
+  /// **'Downloads'**
+  String get navDownloads;
+
+  /// No description provided for @downloadsEmpty.
+  ///
+  /// In pt, this message translates to:
+  /// **'Nada descarregado'**
+  String get downloadsEmpty;
+
+  /// No description provided for @downloadsEmptyHint.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abra uma unidade de um curso e escolha \"Descarregar unidade\" para ver as aulas sem internet.'**
+  String get downloadsEmptyHint;
+
+  /// No description provided for @downloadsTotal.
+  ///
+  /// In pt, this message translates to:
+  /// **'{size} neste telemóvel'**
+  String downloadsTotal(String size);
+
+  /// No description provided for @downloadsVideo.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vídeo'**
+  String get downloadsVideo;
+
+  /// No description provided for @downloadsPhrases.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{Áudio de 1 frase} other{Áudio de {count} frases}}'**
+  String downloadsPhrases(int count);
+
+  /// No description provided for @downloadsOther.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count, plural, =1{1 ficheiro antigo} other{{count} ficheiros antigos}}'**
+  String downloadsOther(int count);
+
+  /// No description provided for @downloadsOldUnit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Unidade que já não existe'**
+  String get downloadsOldUnit;
+
+  /// No description provided for @downloadsUnfinished.
+  ///
+  /// In pt, this message translates to:
+  /// **'Downloads a meio'**
+  String get downloadsUnfinished;
+
+  /// No description provided for @downloadsSelectAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Selecionar tudo'**
+  String get downloadsSelectAll;
+
+  /// No description provided for @downloadsDeleteSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar selecionados ({size})'**
+  String downloadsDeleteSelected(String size);
+
+  /// No description provided for @downloadsDeleteTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Apagar {size}?'**
+  String downloadsDeleteTitle(String size);
+
+  /// No description provided for @downloadsDeleteText.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os ficheiros saem deste telemóvel e pode descarregá-los de novo na página da unidade. O progresso e as notas mantêm-se.'**
+  String get downloadsDeleteText;
 }
 
 class _AppLocalizationsDelegate

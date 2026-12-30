@@ -37,7 +37,15 @@ TestResults/
 **/App_Data/Uploads/
 **/App_Data/Temp/
 **/App_Data/Podcasts/
+**/App_Data/Courses/
 **/wwwroot/uploads/
+
+# ──────────────────────────────────────────────────────────────
+# Cursos: material privado e pacotes gerados pelo importador
+# ──────────────────────────────────────────────────────────────
+**/course.json
+utils/FluentFlow.CourseImporter/Input/
+utils/FluentFlow.CourseImporter/Output/
 
 # ──────────────────────────────────────────────────────────────
 # Blazor WASM — ficheiros gerados
@@ -94,3 +102,4 @@ desktop.ini
 # ──────────────────────────────────────────────────────────────
 *.log
 logs/
+docs/

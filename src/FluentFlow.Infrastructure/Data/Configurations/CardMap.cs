@@ -23,6 +23,17 @@ public class CardMap : IEntityTypeConfiguration<Card>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(p => p.CefrLevel);
+
+        // Apagar o curso não apaga os cards: ficam no deck, sem ligação à frase
+        builder.HasOne<LessonPhrase>()
+            .WithMany()
+            .HasForeignKey(p => p.LessonPhraseId)
+            .OnDelete(DeleteBehavior.SetNull);
+
+        // Cada frase entra uma só vez em cada deck
+        builder.HasIndex(p => new { p.LessonPhraseId, p.DeckId })
+            .IsUnique()
+            .HasFilter("[LessonPhraseId] IS NOT NULL");
         
         builder.ToTable(schema: "App", name: "Cards");
     }

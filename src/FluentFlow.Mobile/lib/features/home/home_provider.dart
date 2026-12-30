@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/dto/deck_dto.dart';
 import '../../data/dto/study_dto.dart';
+import '../../domain/sync/sync_service.dart';
 import '../decks/deck_provider.dart';
 
 class HomeSummary {
@@ -18,6 +19,13 @@ class HomeSummary {
 }
 
 final homeSummaryProvider = FutureProvider<HomeSummary>((ref) async {
+  // Enviar primeiro o que foi feito sem internet, para os totais já contarem com isso
+  try {
+    await ref.read(syncServiceProvider).syncPendingOperations();
+  } catch (_) {
+    // A página abre na mesma; tenta-se de novo na próxima vez
+  }
+
   final decks = await ref.read(decksProvider.future);
   final dashboards = <String, DashboardDto?>{};
 

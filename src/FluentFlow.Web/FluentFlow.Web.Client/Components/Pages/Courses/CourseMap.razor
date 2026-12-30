@@ -1,0 +1,121 @@
+@page "/courses/{CourseId:guid}"
+@inject ApiClient Api
+
+<PageTitle>FluentFlow - @(_map?.Title ?? Lang["Courses.Title"].Value)</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else if (_map is null)
+        {
+            <LoadingSpinner />
+        }
+        else
+        {
+            <div class="course-head">
+                <MudText Typo="Typo.h4">@_map.Title</MudText>
+                @if (_map.DeckId is { } deckId)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Style" Href="@($"/decks/{deckId}")">@Lang["Courses.Deck.Open"]</MudButton>
+                }
+            </div>
+
+            <!-- Continuar -->
+            <div class="course-hero">
+                <div class="course-hero__main">
+                    @if (_next is { } next)
+                    {
+                        <div class="course-hero__meta">@Lang["Courses.UnitDay", next.Unit.Number, next.Lesson.Day] · @Lang[CourseUi.TypeKey(next.Lesson.Type)]</div>
+                        <div class="course-hero__title">@next.Lesson.Title</div>
+                        <MudButton Href="@CourseUi.LessonUrl(next.Lesson.Id)" Variant="Variant.Filled" Class="course-hero__button"
+                                   StartIcon="@Icons.Material.Filled.PlayArrow">
+                            @(next.Lesson.PositionMs > 0
+                                ? Lang["Courses.ContinueAt", CourseUi.FormatTime(next.Lesson.PositionMs)]
+                                : _map.CompletedLessons > 0 ? Lang["Common.Continue"] : Lang["Courses.Start"])
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <div class="course-hero__title">@Lang["Courses.AllDone"]</div>
+                    }
+                </div>
+                <div class="course-hero__side">
+                    <div class="course-hero__meta">@Lang["Courses.LessonsDone"]</div>
+                    <div class="course-hero__count">@_map.CompletedLessons / @_map.TotalLessons</div>
+                    <div class="course-hero__bar" role="progressbar" aria-valuemin="0" aria-valuemax="@_map.TotalLessons" aria-valuenow="@_map.CompletedLessons">
+                        <span style="width:@Width(_map.CompletedLessons, _map.TotalLessons)"></span>
+                    </div>
+                </div>
+            </div>
+
+            @foreach (var wave in _map.Units.GroupBy(u => u.Wave))
+            {
+                <MudText Typo="Typo.h6" Class="mt-6 mb-3">@Lang["Courses.Wave", wave.Key]</MudText>
+                <div class="unit-grid">
+                    @foreach (var unit in wave)
+                    {
+                        var done = unit.CompletedLessons == unit.TotalLessons;
+                        <a href="@CourseUi.UnitUrl(_map.Id, unit.Number)" class="unit-card @(unit.Id == _next?.Unit.Id ? "unit-card--current" : "")">
+                            <div class="unit-card__top">
+                                <span class="unit-card__number">@unit.Number</span>
+                                @if (done)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Text">@Lang["Courses.Status.Done"]</MudChip>
+                                }
+                                else if (unit.CompletedLessons > 0 || unit.Lessons.Any(l => l.PositionMs > 0))
+                                {
+                                    <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Text">@Lang["Courses.Status.InProgress"]</MudChip>
+                                }
+                            </div>
+                            <div class="unit-card__title">@unit.Title</div>
+                            <div class="unit-card__meta">
+                                @Lang["Courses.Progress", unit.CompletedLessons, unit.TotalLessons]
+                                @if (unit.BestQuizScore is { } score)
+                                {
+                                    <span> · Quiz @score%</span>
+                                }
+                            </div>
+                        </a>
+                    }
+                </div>
+            }
+        }
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+
+    private CourseMapDto? _map;
+    private (CourseUnitDto Unit, LessonSummaryDto Lesson)? _next;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_map?.Id == CourseId) return;
+        _map = null;
+        _error = null;
+
+        var result = await Api.GetCourseMapAsync(CourseId);
+        if (!result.Success)
+        {
+            _error = LocalizationHelper.TranslateApiError(result.Error);
+            return;
+        }
+
+        _map = result.Value!;
+        _next = _map.Units.SelectMany(u => u.Lessons, (Unit, Lesson) => (Unit, Lesson))
+            .Where(x => x.Lesson.Id == _map.ContinueLessonId)
+            .Select(x => ((CourseUnitDto, LessonSummaryDto)?)x)
+            .FirstOrDefault();
+    }
+
+    private static string Width(int done, int total) =>
+        FormattableString.Invariant($"{CourseUi.Percent(done, total):0.#}%");
+}

@@ -133,7 +133,8 @@ public class CardsController(ICardService cardService, IStorageService storage, 
             return NotFound(new { error = cardResult.Error });
 
         var card = cardResult.Value!;
-        if (card.AudioPath is not null)
+        // O áudio que vem de um curso pertence à aula: só se desliga do card
+        if (card.AudioPath is not null && !card.AudioPath.StartsWith("media/"))
         {
             try { await storage.DeleteAsync(card.AudioPath); }
             catch (Exception ex)

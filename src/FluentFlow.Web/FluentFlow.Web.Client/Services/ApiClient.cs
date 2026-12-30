@@ -265,6 +265,55 @@ public class ApiClient(HttpClient http)
     public string GetPodcastAudioUrl(string path) =>
         path.StartsWith("http", StringComparison.OrdinalIgnoreCase) ? path : $"{http.BaseAddress}{path.TrimStart('/')}";
 
+    // ── Cursos ────────────────────────────────────────────────────────────────
+    public Task<ApiResult<List<CourseListItemDto>>> GetCoursesAsync() =>
+        GetAsync<List<CourseListItemDto>>("api/courses");
+
+    public Task<ApiResult<CourseMapDto>> GetCourseMapAsync(Guid id) =>
+        GetAsync<CourseMapDto>($"api/courses/{id}");
+
+    public Task<ApiResult<LessonDetailDto>> GetLessonAsync(Guid id) =>
+        GetAsync<LessonDetailDto>($"api/courses/lessons/{id}");
+
+    public Task<ApiResult<LessonProgressDto>> UpdateLessonProgressAsync(Guid id, UpdateLessonProgressDto dto) =>
+        PutAsync<LessonProgressDto>($"api/courses/lessons/{id}/progress", dto);
+
+    public Task<ApiResult<LessonPhraseDto>> UpdateLessonPhraseAsync(Guid id, UpdateLessonPhraseDto dto) =>
+        PatchAsync<LessonPhraseDto>($"api/courses/phrases/{id}", dto);
+
+    public Task<ApiResult<AddPhrasesResultDto>> AddPhrasesToDeckAsync(Guid courseId, IEnumerable<Guid> phraseIds) =>
+        PostAsync<AddPhrasesResultDto>($"api/courses/{courseId}/cards", new AddPhrasesDto { PhraseIds = [.. phraseIds] });
+
+    public Task<ApiResult<DrillRoundDto>> GetDrillRoundAsync(Guid unitId, Guid? lessonId) =>
+        GetAsync<DrillRoundDto>($"api/courses/units/{unitId}/drill{(lessonId is null ? "" : $"?lessonId={lessonId}")}");
+
+    public Task<ApiResult> RecordDrillAsync(Guid phraseId, bool wasOnTime) =>
+        PostVoidAsync($"api/courses/phrases/{phraseId}/drill", new RecordDrillDto { WasOnTime = wasOnTime });
+
+    public Task<ApiResult<QuizOverviewDto>> GetQuizOverviewAsync(Guid unitId) =>
+        GetAsync<QuizOverviewDto>($"api/courses/units/{unitId}/quiz");
+
+    public Task<ApiResult<QuizAttemptDto>> StartQuizAsync(Guid unitId, bool includeSpeaking) =>
+        PostAsync<QuizAttemptDto>($"api/courses/units/{unitId}/quiz", new StartQuizDto { IncludeSpeaking = includeSpeaking });
+
+    public Task<ApiResult<QuizAttemptDto>> GetQuizAsync(Guid attemptId) =>
+        GetAsync<QuizAttemptDto>($"api/courses/quiz/{attemptId}");
+
+    public Task<ApiResult<QuizResultDto>> AnswerQuizAsync(Guid questionId, string answer) =>
+        PostAsync<QuizResultDto>($"api/courses/quiz/questions/{questionId}/answer", new AnswerQuizDto { Answer = answer });
+
+    public Task<ApiResult<QuizResultDto>> AnswerQuizSpeechAsync(Guid questionId, string audioBase64, string extension) =>
+        PostAsync<QuizResultDto>($"api/courses/quiz/questions/{questionId}/speech", new AnswerQuizSpeechDto { AudioBase64 = audioBase64, Extension = extension });
+
+    public Task<ApiResult<QuizResultDto>> AcceptQuizAnswerAsync(Guid questionId) =>
+        PostAsync<QuizResultDto>($"api/courses/quiz/questions/{questionId}/accept", new { });
+
+    public Task<ApiResult<QuizAttemptDto>> FinishQuizAsync(Guid attemptId) =>
+        PostAsync<QuizAttemptDto>($"api/courses/quiz/{attemptId}/finish", new { });
+
+    /// <summary>URL absoluto de um link temporário de mídia (vem relativo da API).</summary>
+    public string GetMediaUrl(string path) => $"{http.BaseAddress}{path.TrimStart('/')}";
+
     // ── Core HTTP helpers ─────────────────────────────────────────────────────
     private async Task<ApiResult<T>> GetAsync<T>(string url)
     {
@@ -296,6 +345,19 @@ public class ApiClient(HttpClient http)
         try
         {
             var response = await http.PutAsJsonAsync(url, body);
+            return await ParseAsync<T>(response);
+        }
+        catch (Exception ex)
+        {
+            return ApiResult<T>.Fail($"Erro de ligação: {ex.Message}");
+        }
+    }
+
+    private async Task<ApiResult<T>> PatchAsync<T>(string url, object body)
+    {
+        try
+        {
+            var response = await http.PatchAsJsonAsync(url, body);
             return await ParseAsync<T>(response);
         }
         catch (Exception ex)

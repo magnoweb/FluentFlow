@@ -1,8 +1,10 @@
 ﻿import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 import '../../core/constants/api_constants.dart';
 import '../../core/constants/storage_keys.dart';
+import '../../core/errors/app_exception.dart';
 
 class ApiClient {
   late final Dio _dio;
@@ -33,6 +35,9 @@ class ApiClient {
               responseBody: true,
               responseHeader: false,
               compact: true,
+              // Só em desenvolvimento, e nunca a autenticação: leva palavras-passe e tokens
+              enabled: kDebugMode,
+              filter: (options, _) => !options.path.contains('/api/auth/'),
             ),
           )
           ..interceptors.add(
@@ -156,7 +161,7 @@ class ApiClient {
       '/api/study/start',
       data: {'deckId': deckId, 'mode': modeInt},
     );
-    return r.data as Map<String, dynamic>;
+    return _found<Map<String, dynamic>>(r);
   }
 
   Future<void> submitReview({
@@ -165,20 +170,21 @@ class ApiClient {
     required int score,
     double? similarityScore,
     String? transcribedText,
-  }) => _dio.post(
-    '/api/study/review',
-    data: {
-      'sessionId': sessionId,
-      'cardId': cardId,
-      'score': score,
-      'similarityScore': similarityScore,
-      'transcribedText': transcribedText,
-    },
+  }) async => _found<dynamic>(
+    await _dio.post(
+      '/api/study/review',
+      data: {
+        'sessionId': sessionId,
+        'cardId': cardId,
+        'score': score,
+        'similarityScore': similarityScore,
+        'transcribedText': transcribedText,
+      },
+    ),
   );
 
   Future<Map<String, dynamic>> endSession(String sessionId) async {
-    final r = await _dio.post('/api/study/end/$sessionId');
-    return r.data as Map<String, dynamic>;
+    return _found<Map<String, dynamic>>(await _dio.post('/api/study/end/$sessionId'));
   }
 
   Future<Map<String, dynamic>> getSessions({
@@ -258,6 +264,41 @@ class ApiClient {
   String podcastAudioUrl(String path) => path.startsWith('http')
       ? path
       : '${ApiConstants.baseUrl}/${path.startsWith('/') ? path.substring(1) : path}';
+
+  // ── Cursos ─────────────────────────────────────────────────────────────────
+  /// O Dio aceita o 404 sem excepção (ver validateStatus): aqui passa a NotFoundException.
+  T _found<T>(Response r) {
+    final data = r.data;
+    if (r.statusCode != 404) return data as T;
+    throw NotFoundException(data is Map ? '${data['error'] ?? 'HTTP 404'}' : 'HTTP 404');
+  }
+
+  Future<List<dynamic>> getCourses() async => _found<List<dynamic>>(await _dio.get('/api/courses'));
+
+  Future<Map<String, dynamic>> getCourseMap(String id) async =>
+      _found<Map<String, dynamic>>(await _dio.get('/api/courses/$id'));
+
+  Future<Map<String, dynamic>> getLesson(String id) async =>
+      _found<Map<String, dynamic>>(await _dio.get('/api/courses/lessons/$id'));
+
+  /// Os campos a null ficam como estão.
+  Future<void> updateLessonProgress(String id, {int? positionMs, bool? isCompleted, String? notes}) async {
+    _found<dynamic>(
+      await _dio.put(
+        '/api/courses/lessons/$id/progress',
+        data: {'positionMs': positionMs, 'isCompleted': isCompleted, 'notes': notes},
+      ),
+    );
+  }
+
+  /// Leva frases do curso para o deck. Repetir não duplica.
+  Future<Map<String, dynamic>> addPhrasesToDeck(String courseId, List<String> phraseIds) async =>
+      _found<Map<String, dynamic>>(
+        await _dio.post('/api/courses/$courseId/cards', data: {'phraseIds': phraseIds}),
+      );
+
+  /// URL absoluto de um link temporário (a API devolve "media/…?exp=…&sig=…").
+  String mediaUrl(String path) => '${ApiConstants.baseUrl}/$path';
 
   // ── Transcrição ────────────────────────────────────────────────────────────
   Future<Map<String, dynamic>> transcribeAudio({

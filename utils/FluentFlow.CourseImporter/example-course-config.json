@@ -1,0 +1,20 @@
+{
+  "id": "o-meu-curso",
+  "title": "O meu curso",
+  "language": "en",
+  "nativeLanguage": "pt",
+  "sourceDirectory": "D:\\Cursos\\O meu curso",
+  "ignore": ["*.tmp.mp4"],
+  "units": [
+    {
+      "wave": 1,
+      "number": 1,
+      "title": "Primeira unidade",
+      "folder": "Unit 01",
+      "lessons": [
+        { "number": 1, "type": "Dialogue", "title": "At the bakery", "day": 1 },
+        { "number": 2, "type": "Grammar", "title": "Articles", "day": 2, "ignore": ["outra-aula*"] }
+      ]
+    }
+  ]
+}

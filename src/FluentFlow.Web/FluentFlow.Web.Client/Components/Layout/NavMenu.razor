@@ -2,8 +2,11 @@
 
 <MudNavMenu>
     <MudNavLink Href="/" Icon="@Icons.Material.Filled.Home" Match="NavLinkMatch.All">@Lang["Nav.Home"]</MudNavLink>
-    <MudNavLink Href="/decks" Icon="@Icons.Material.Filled.LibraryBooks">@Lang["Nav.Decks"]</MudNavLink>
-    <MudNavLink Href="/sessions" Icon="@Icons.Material.Filled.History">@Lang["Nav.Sessions"]</MudNavLink>
+    <MudNavLink Href="/courses" Icon="@Icons.Material.Filled.School">@Lang["Nav.Courses"]</MudNavLink>
+    <MudNavGroup Title="@Lang["Common.Decks"]" Icon="@Icons.Material.Filled.AllInbox" Expanded="false">
+        <MudNavLink Href="/decks" Icon="@Icons.Material.Filled.LibraryBooks">@Lang["Nav.Decks"]</MudNavLink>
+        <MudNavLink Href="/sessions" Icon="@Icons.Material.Filled.History">@Lang["Nav.Sessions"]</MudNavLink>
+    </MudNavGroup>
     <MudNavLink Href="/podcasts" Icon="@Icons.Material.Filled.Podcasts">@Lang["Nav.Podcasts"]</MudNavLink>
     @if (_isAdmin)
     {
@@ -18,7 +21,6 @@
                 @Lang["Nav.Logs"]
             </MudNavLink>
         </MudNavGroup>
-        
     }
 </MudNavMenu>
 

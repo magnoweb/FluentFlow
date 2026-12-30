@@ -22,6 +22,15 @@ public class FluentFlowDbContext : IdentityDbContext<ApplicationUser, IdentityRo
     public DbSet<AccessLog> AccessLogs => Set<AccessLog>();
     public DbSet<PodcastEpisode> PodcastEpisodes => Set<PodcastEpisode>();
     public DbSet<PodcastProgress> PodcastProgress => Set<PodcastProgress>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseUnit> CourseUnits => Set<CourseUnit>();
+    public DbSet<CourseLesson> CourseLessons => Set<CourseLesson>();
+    public DbSet<LessonAsset> LessonAssets => Set<LessonAsset>();
+    public DbSet<LessonPhrase> LessonPhrases => Set<LessonPhrase>();
+    public DbSet<LessonProgress> LessonProgress => Set<LessonProgress>();
+    public DbSet<DrillAttempt> DrillAttempts => Set<DrillAttempt>();
+    public DbSet<QuizAttempt> QuizAttempts => Set<QuizAttempt>();
+    public DbSet<QuizQuestion> QuizQuestions => Set<QuizQuestion>();
     
     // Apenas leitura — gerido pelo Serilog
     public DbSet<Log> Logs => Set<Log>();

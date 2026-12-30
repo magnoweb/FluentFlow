@@ -1,0 +1,9 @@
+.review-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.review-bar ::deep .review-bar__progress { flex: 1 1 160px; }
+.review {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px 16px; align-items: start;
+    padding: 12px 0; border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+.review__english { display: grid; gap: 6px; }
+.review__line { display: flex; align-items: center; gap: 6px; }
+@media (max-width: 800px) { .review { grid-template-columns: minmax(0, 1fr); } }

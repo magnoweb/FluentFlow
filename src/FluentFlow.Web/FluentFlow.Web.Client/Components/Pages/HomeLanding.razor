@@ -1,0 +1,68 @@
+<div class="landing">
+    <header class="top">
+        <a class="logo" href="/"><span class="logo__mark" aria-hidden="true">F</span>Fluent<span class="logo__accent">Flow</span></a>
+        <div class="top__actions">
+            <LanguagePicker />
+            <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/login">@Lang["Auth.Login"]</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/register" Class="top__register">@Lang["Auth.Register"]</MudButton>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="hero__text">
+            <h1>@Lang["Home.PageTitle"]</h1>
+            <p>@Lang["Home.Subtitle"]</p>
+            <div class="hero__actions">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" Href="/register">@Lang["Home.StartNow"]</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Large" Href="/login">@Lang["Home.AlreadyHaveAccount"]</MudButton>
+            </div>
+        </div>
+
+        <!-- Exemplo de um card na sessão de Speaking -->
+        <div class="sample" role="img" aria-label="@Lang["Home.SpeakingSession"]">
+            <div class="sample__mode"><MudIcon Icon="@Icons.Material.Filled.Mic" Size="Size.Small" /> @Lang["Home.SpeakingSession"]</div>
+            <div class="sample__phrase" lang="en">Could you open the window, please?</div>
+            <div class="sample__heard" lang="en">Could you open <span>a</span> window, please?</div>
+            <div class="sample__score"><span class="sample__bar"><span></span></span> 83%</div>
+        </div>
+    </section>
+
+    <section class="features">
+        @foreach (var (icon, key) in Features)
+        {
+            <div class="feature">
+                <MudIcon Icon="@icon" Color="Color.Primary" />
+                <h2>@Lang[key]</h2>
+                <p>@Lang[$"{key}.Desc"]</p>
+            </div>
+        }
+    </section>
+
+    <section class="steps">
+        <h2>@Lang["Home.HowItWorks"]</h2>
+        <ol>
+            @foreach (var key in Steps)
+            {
+                <li><strong>@Lang[key]</strong> @Lang[$"{key}.Desc"]</li>
+            }
+        </ol>
+    </section>
+
+    <section class="cta">
+        <h2>@Lang["Home.CTA.Title"]</h2>
+        <p>@Lang["Home.CTA.Subtitle"]</p>
+        <MudButton Variant="Variant.Filled" Size="Size.Large" Href="/register" Class="cta__button">@Lang["Home.CTA.Button"]</MudButton>
+    </section>
+</div>
+
+@code {
+    private static readonly (string Icon, string Key)[] Features =
+    [
+        (Icons.Material.Filled.Headphones, "Home.Feature.Multimodal"),
+        (Icons.Material.Filled.EventRepeat, "Home.Feature.SM2"),
+        (Icons.Material.Filled.RecordVoiceOver, "Home.Feature.PronunciationFeedback"),
+        (Icons.Material.Filled.Podcasts, "Home.Feature.Podcasts"),
+    ];
+
+    private static readonly string[] Steps = ["Home.Step.CreateAccount", "Home.Step.CreateDeck", "Home.Step.ShortSessions", "Home.Step.TrackDashboard"];
+}

@@ -23,6 +23,10 @@ class CardTable extends Table {
   BoolColumn   get isActive  => boolean().withDefault(const Constant(true))();
   DateTimeColumn get updatedAt => dateTime()();
 
+  // Em microssegundos e não em DateTimeColumn, que o Drift guarda em segundos: as frases de uma aula
+  // são criadas com milissegundos de diferença e perdiam a ordem. Null: ainda não veio da API.
+  IntColumn get createdAtUs => integer().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 

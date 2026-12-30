@@ -132,7 +132,7 @@ class _SessionListPageState extends ConsumerState<SessionListPage> {
                   }
                   return _SessionCard(
                     session: _sessions[i],
-                    onTap: () => context.go('/sessions/${_sessions[i].id}'),
+                    onTap: () => context.push('/sessions/${_sessions[i].id}'),
                   );
                 },
               ),

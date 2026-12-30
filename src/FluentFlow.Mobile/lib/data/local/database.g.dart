@@ -920,6 +920,17 @@ class $CardTableTable extends CardTable
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _createdAtUsMeta = const VerificationMeta(
+    'createdAtUs',
+  );
+  @override
+  late final GeneratedColumn<int> createdAtUs = GeneratedColumn<int>(
+    'created_at_us',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -939,6 +950,7 @@ class $CardTableTable extends CardTable
     speakingNextReview,
     isActive,
     updatedAt,
+    createdAtUs,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1088,6 +1100,15 @@ class $CardTableTable extends CardTable
     } else if (isInserting) {
       context.missing(_updatedAtMeta);
     }
+    if (data.containsKey('created_at_us')) {
+      context.handle(
+        _createdAtUsMeta,
+        createdAtUs.isAcceptableOrUnknown(
+          data['created_at_us']!,
+          _createdAtUsMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1165,6 +1186,10 @@ class $CardTableTable extends CardTable
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
       )!,
+      createdAtUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at_us'],
+      ),
     );
   }
 
@@ -1192,6 +1217,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
   final DateTime? speakingNextReview;
   final bool isActive;
   final DateTime updatedAt;
+  final int? createdAtUs;
   const CardTableData({
     required this.id,
     required this.deckId,
@@ -1210,6 +1236,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
     this.speakingNextReview,
     required this.isActive,
     required this.updatedAt,
+    this.createdAtUs,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1241,6 +1268,9 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
     }
     map['is_active'] = Variable<bool>(isActive);
     map['updated_at'] = Variable<DateTime>(updatedAt);
+    if (!nullToAbsent || createdAtUs != null) {
+      map['created_at_us'] = Variable<int>(createdAtUs);
+    }
     return map;
   }
 
@@ -1273,6 +1303,9 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
           : Value(speakingNextReview),
       isActive: Value(isActive),
       updatedAt: Value(updatedAt),
+      createdAtUs: createdAtUs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAtUs),
     );
   }
 
@@ -1311,6 +1344,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
       ),
       isActive: serializer.fromJson<bool>(json['isActive']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      createdAtUs: serializer.fromJson<int?>(json['createdAtUs']),
     );
   }
   @override
@@ -1334,6 +1368,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
       'speakingNextReview': serializer.toJson<DateTime?>(speakingNextReview),
       'isActive': serializer.toJson<bool>(isActive),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'createdAtUs': serializer.toJson<int?>(createdAtUs),
     };
   }
 
@@ -1355,6 +1390,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
     Value<DateTime?> speakingNextReview = const Value.absent(),
     bool? isActive,
     DateTime? updatedAt,
+    Value<int?> createdAtUs = const Value.absent(),
   }) => CardTableData(
     id: id ?? this.id,
     deckId: deckId ?? this.deckId,
@@ -1379,6 +1415,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
         : this.speakingNextReview,
     isActive: isActive ?? this.isActive,
     updatedAt: updatedAt ?? this.updatedAt,
+    createdAtUs: createdAtUs.present ? createdAtUs.value : this.createdAtUs,
   );
   CardTableData copyWithCompanion(CardTableCompanion data) {
     return CardTableData(
@@ -1417,6 +1454,9 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
           : this.speakingNextReview,
       isActive: data.isActive.present ? data.isActive.value : this.isActive,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      createdAtUs: data.createdAtUs.present
+          ? data.createdAtUs.value
+          : this.createdAtUs,
     );
   }
 
@@ -1439,7 +1479,8 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
           ..write('speakingInterval: $speakingInterval, ')
           ..write('speakingNextReview: $speakingNextReview, ')
           ..write('isActive: $isActive, ')
-          ..write('updatedAt: $updatedAt')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('createdAtUs: $createdAtUs')
           ..write(')'))
         .toString();
   }
@@ -1463,6 +1504,7 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
     speakingNextReview,
     isActive,
     updatedAt,
+    createdAtUs,
   );
   @override
   bool operator ==(Object other) =>
@@ -1484,7 +1526,8 @@ class CardTableData extends DataClass implements Insertable<CardTableData> {
           other.speakingInterval == this.speakingInterval &&
           other.speakingNextReview == this.speakingNextReview &&
           other.isActive == this.isActive &&
-          other.updatedAt == this.updatedAt);
+          other.updatedAt == this.updatedAt &&
+          other.createdAtUs == this.createdAtUs);
 }
 
 class CardTableCompanion extends UpdateCompanion<CardTableData> {
@@ -1505,6 +1548,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
   final Value<DateTime?> speakingNextReview;
   final Value<bool> isActive;
   final Value<DateTime> updatedAt;
+  final Value<int?> createdAtUs;
   final Value<int> rowid;
   const CardTableCompanion({
     this.id = const Value.absent(),
@@ -1524,6 +1568,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
     this.speakingNextReview = const Value.absent(),
     this.isActive = const Value.absent(),
     this.updatedAt = const Value.absent(),
+    this.createdAtUs = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CardTableCompanion.insert({
@@ -1544,6 +1589,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
     this.speakingNextReview = const Value.absent(),
     this.isActive = const Value.absent(),
     required DateTime updatedAt,
+    this.createdAtUs = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        deckId = Value(deckId),
@@ -1568,6 +1614,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
     Expression<DateTime>? speakingNextReview,
     Expression<bool>? isActive,
     Expression<DateTime>? updatedAt,
+    Expression<int>? createdAtUs,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1594,6 +1641,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
         'speaking_next_review': speakingNextReview,
       if (isActive != null) 'is_active': isActive,
       if (updatedAt != null) 'updated_at': updatedAt,
+      if (createdAtUs != null) 'created_at_us': createdAtUs,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1616,6 +1664,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
     Value<DateTime?>? speakingNextReview,
     Value<bool>? isActive,
     Value<DateTime>? updatedAt,
+    Value<int?>? createdAtUs,
     Value<int>? rowid,
   }) {
     return CardTableCompanion(
@@ -1636,6 +1685,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
       speakingNextReview: speakingNextReview ?? this.speakingNextReview,
       isActive: isActive ?? this.isActive,
       updatedAt: updatedAt ?? this.updatedAt,
+      createdAtUs: createdAtUs ?? this.createdAtUs,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1700,6 +1750,9 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
+    if (createdAtUs.present) {
+      map['created_at_us'] = Variable<int>(createdAtUs.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1726,6 +1779,7 @@ class CardTableCompanion extends UpdateCompanion<CardTableData> {
           ..write('speakingNextReview: $speakingNextReview, ')
           ..write('isActive: $isActive, ')
           ..write('updatedAt: $updatedAt, ')
+          ..write('createdAtUs: $createdAtUs, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2085,6 +2139,1035 @@ class PendingSyncTableCompanion extends UpdateCompanion<PendingSyncData> {
   }
 }
 
+class $CourseCacheTableTable extends CourseCacheTable
+    with TableInfo<$CourseCacheTableTable, CourseCacheData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CourseCacheTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _cacheKeyMeta = const VerificationMeta(
+    'cacheKey',
+  );
+  @override
+  late final GeneratedColumn<String> cacheKey = GeneratedColumn<String>(
+    'cache_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _savedAtUsMeta = const VerificationMeta(
+    'savedAtUs',
+  );
+  @override
+  late final GeneratedColumn<int> savedAtUs = GeneratedColumn<int>(
+    'saved_at_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [cacheKey, body, savedAtUs];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'course_cache';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CourseCacheData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('cache_key')) {
+      context.handle(
+        _cacheKeyMeta,
+        cacheKey.isAcceptableOrUnknown(data['cache_key']!, _cacheKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cacheKeyMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('saved_at_us')) {
+      context.handle(
+        _savedAtUsMeta,
+        savedAtUs.isAcceptableOrUnknown(data['saved_at_us']!, _savedAtUsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_savedAtUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {cacheKey};
+  @override
+  CourseCacheData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CourseCacheData(
+      cacheKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cache_key'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      savedAtUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}saved_at_us'],
+      )!,
+    );
+  }
+
+  @override
+  $CourseCacheTableTable createAlias(String alias) {
+    return $CourseCacheTableTable(attachedDatabase, alias);
+  }
+}
+
+class CourseCacheData extends DataClass implements Insertable<CourseCacheData> {
+  /// 'courses', 'course:{id}' ou 'lesson:{id}'
+  final String cacheKey;
+  final String body;
+  final int savedAtUs;
+  const CourseCacheData({
+    required this.cacheKey,
+    required this.body,
+    required this.savedAtUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['cache_key'] = Variable<String>(cacheKey);
+    map['body'] = Variable<String>(body);
+    map['saved_at_us'] = Variable<int>(savedAtUs);
+    return map;
+  }
+
+  CourseCacheTableCompanion toCompanion(bool nullToAbsent) {
+    return CourseCacheTableCompanion(
+      cacheKey: Value(cacheKey),
+      body: Value(body),
+      savedAtUs: Value(savedAtUs),
+    );
+  }
+
+  factory CourseCacheData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CourseCacheData(
+      cacheKey: serializer.fromJson<String>(json['cacheKey']),
+      body: serializer.fromJson<String>(json['body']),
+      savedAtUs: serializer.fromJson<int>(json['savedAtUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'cacheKey': serializer.toJson<String>(cacheKey),
+      'body': serializer.toJson<String>(body),
+      'savedAtUs': serializer.toJson<int>(savedAtUs),
+    };
+  }
+
+  CourseCacheData copyWith({String? cacheKey, String? body, int? savedAtUs}) =>
+      CourseCacheData(
+        cacheKey: cacheKey ?? this.cacheKey,
+        body: body ?? this.body,
+        savedAtUs: savedAtUs ?? this.savedAtUs,
+      );
+  CourseCacheData copyWithCompanion(CourseCacheTableCompanion data) {
+    return CourseCacheData(
+      cacheKey: data.cacheKey.present ? data.cacheKey.value : this.cacheKey,
+      body: data.body.present ? data.body.value : this.body,
+      savedAtUs: data.savedAtUs.present ? data.savedAtUs.value : this.savedAtUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CourseCacheData(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('body: $body, ')
+          ..write('savedAtUs: $savedAtUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(cacheKey, body, savedAtUs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CourseCacheData &&
+          other.cacheKey == this.cacheKey &&
+          other.body == this.body &&
+          other.savedAtUs == this.savedAtUs);
+}
+
+class CourseCacheTableCompanion extends UpdateCompanion<CourseCacheData> {
+  final Value<String> cacheKey;
+  final Value<String> body;
+  final Value<int> savedAtUs;
+  final Value<int> rowid;
+  const CourseCacheTableCompanion({
+    this.cacheKey = const Value.absent(),
+    this.body = const Value.absent(),
+    this.savedAtUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CourseCacheTableCompanion.insert({
+    required String cacheKey,
+    required String body,
+    required int savedAtUs,
+    this.rowid = const Value.absent(),
+  }) : cacheKey = Value(cacheKey),
+       body = Value(body),
+       savedAtUs = Value(savedAtUs);
+  static Insertable<CourseCacheData> custom({
+    Expression<String>? cacheKey,
+    Expression<String>? body,
+    Expression<int>? savedAtUs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (cacheKey != null) 'cache_key': cacheKey,
+      if (body != null) 'body': body,
+      if (savedAtUs != null) 'saved_at_us': savedAtUs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CourseCacheTableCompanion copyWith({
+    Value<String>? cacheKey,
+    Value<String>? body,
+    Value<int>? savedAtUs,
+    Value<int>? rowid,
+  }) {
+    return CourseCacheTableCompanion(
+      cacheKey: cacheKey ?? this.cacheKey,
+      body: body ?? this.body,
+      savedAtUs: savedAtUs ?? this.savedAtUs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (cacheKey.present) {
+      map['cache_key'] = Variable<String>(cacheKey.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (savedAtUs.present) {
+      map['saved_at_us'] = Variable<int>(savedAtUs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CourseCacheTableCompanion(')
+          ..write('cacheKey: $cacheKey, ')
+          ..write('body: $body, ')
+          ..write('savedAtUs: $savedAtUs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LessonProgressTableTable extends LessonProgressTable
+    with TableInfo<$LessonProgressTableTable, LocalLessonProgress> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LessonProgressTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _lessonIdMeta = const VerificationMeta(
+    'lessonId',
+  );
+  @override
+  late final GeneratedColumn<String> lessonId = GeneratedColumn<String>(
+    'lesson_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _positionMsMeta = const VerificationMeta(
+    'positionMs',
+  );
+  @override
+  late final GeneratedColumn<int> positionMs = GeneratedColumn<int>(
+    'position_ms',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isCompletedMeta = const VerificationMeta(
+    'isCompleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isCompleted = GeneratedColumn<bool>(
+    'is_completed',
+    aliasedName,
+    true,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_completed" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDirtyMeta = const VerificationMeta(
+    'isDirty',
+  );
+  @override
+  late final GeneratedColumn<bool> isDirty = GeneratedColumn<bool>(
+    'is_dirty',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_dirty" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _updatedAtUsMeta = const VerificationMeta(
+    'updatedAtUs',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAtUs = GeneratedColumn<int>(
+    'updated_at_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    lessonId,
+    positionMs,
+    isCompleted,
+    notes,
+    isDirty,
+    updatedAtUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lesson_progress';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalLessonProgress> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('lesson_id')) {
+      context.handle(
+        _lessonIdMeta,
+        lessonId.isAcceptableOrUnknown(data['lesson_id']!, _lessonIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_lessonIdMeta);
+    }
+    if (data.containsKey('position_ms')) {
+      context.handle(
+        _positionMsMeta,
+        positionMs.isAcceptableOrUnknown(data['position_ms']!, _positionMsMeta),
+      );
+    }
+    if (data.containsKey('is_completed')) {
+      context.handle(
+        _isCompletedMeta,
+        isCompleted.isAcceptableOrUnknown(
+          data['is_completed']!,
+          _isCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('is_dirty')) {
+      context.handle(
+        _isDirtyMeta,
+        isDirty.isAcceptableOrUnknown(data['is_dirty']!, _isDirtyMeta),
+      );
+    }
+    if (data.containsKey('updated_at_us')) {
+      context.handle(
+        _updatedAtUsMeta,
+        updatedAtUs.isAcceptableOrUnknown(
+          data['updated_at_us']!,
+          _updatedAtUsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {lessonId};
+  @override
+  LocalLessonProgress map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalLessonProgress(
+      lessonId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}lesson_id'],
+      )!,
+      positionMs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}position_ms'],
+      ),
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_completed'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      isDirty: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_dirty'],
+      )!,
+      updatedAtUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at_us'],
+      )!,
+    );
+  }
+
+  @override
+  $LessonProgressTableTable createAlias(String alias) {
+    return $LessonProgressTableTable(attachedDatabase, alias);
+  }
+}
+
+class LocalLessonProgress extends DataClass
+    implements Insertable<LocalLessonProgress> {
+  final String lessonId;
+  final int? positionMs;
+  final bool? isCompleted;
+  final String? notes;
+
+  /// Ainda por enviar à API.
+  final bool isDirty;
+  final int updatedAtUs;
+  const LocalLessonProgress({
+    required this.lessonId,
+    this.positionMs,
+    this.isCompleted,
+    this.notes,
+    required this.isDirty,
+    required this.updatedAtUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['lesson_id'] = Variable<String>(lessonId);
+    if (!nullToAbsent || positionMs != null) {
+      map['position_ms'] = Variable<int>(positionMs);
+    }
+    if (!nullToAbsent || isCompleted != null) {
+      map['is_completed'] = Variable<bool>(isCompleted);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['is_dirty'] = Variable<bool>(isDirty);
+    map['updated_at_us'] = Variable<int>(updatedAtUs);
+    return map;
+  }
+
+  LessonProgressTableCompanion toCompanion(bool nullToAbsent) {
+    return LessonProgressTableCompanion(
+      lessonId: Value(lessonId),
+      positionMs: positionMs == null && nullToAbsent
+          ? const Value.absent()
+          : Value(positionMs),
+      isCompleted: isCompleted == null && nullToAbsent
+          ? const Value.absent()
+          : Value(isCompleted),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      isDirty: Value(isDirty),
+      updatedAtUs: Value(updatedAtUs),
+    );
+  }
+
+  factory LocalLessonProgress.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalLessonProgress(
+      lessonId: serializer.fromJson<String>(json['lessonId']),
+      positionMs: serializer.fromJson<int?>(json['positionMs']),
+      isCompleted: serializer.fromJson<bool?>(json['isCompleted']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      isDirty: serializer.fromJson<bool>(json['isDirty']),
+      updatedAtUs: serializer.fromJson<int>(json['updatedAtUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'lessonId': serializer.toJson<String>(lessonId),
+      'positionMs': serializer.toJson<int?>(positionMs),
+      'isCompleted': serializer.toJson<bool?>(isCompleted),
+      'notes': serializer.toJson<String?>(notes),
+      'isDirty': serializer.toJson<bool>(isDirty),
+      'updatedAtUs': serializer.toJson<int>(updatedAtUs),
+    };
+  }
+
+  LocalLessonProgress copyWith({
+    String? lessonId,
+    Value<int?> positionMs = const Value.absent(),
+    Value<bool?> isCompleted = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    bool? isDirty,
+    int? updatedAtUs,
+  }) => LocalLessonProgress(
+    lessonId: lessonId ?? this.lessonId,
+    positionMs: positionMs.present ? positionMs.value : this.positionMs,
+    isCompleted: isCompleted.present ? isCompleted.value : this.isCompleted,
+    notes: notes.present ? notes.value : this.notes,
+    isDirty: isDirty ?? this.isDirty,
+    updatedAtUs: updatedAtUs ?? this.updatedAtUs,
+  );
+  LocalLessonProgress copyWithCompanion(LessonProgressTableCompanion data) {
+    return LocalLessonProgress(
+      lessonId: data.lessonId.present ? data.lessonId.value : this.lessonId,
+      positionMs: data.positionMs.present
+          ? data.positionMs.value
+          : this.positionMs,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      isDirty: data.isDirty.present ? data.isDirty.value : this.isDirty,
+      updatedAtUs: data.updatedAtUs.present
+          ? data.updatedAtUs.value
+          : this.updatedAtUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalLessonProgress(')
+          ..write('lessonId: $lessonId, ')
+          ..write('positionMs: $positionMs, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('notes: $notes, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('updatedAtUs: $updatedAtUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    lessonId,
+    positionMs,
+    isCompleted,
+    notes,
+    isDirty,
+    updatedAtUs,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalLessonProgress &&
+          other.lessonId == this.lessonId &&
+          other.positionMs == this.positionMs &&
+          other.isCompleted == this.isCompleted &&
+          other.notes == this.notes &&
+          other.isDirty == this.isDirty &&
+          other.updatedAtUs == this.updatedAtUs);
+}
+
+class LessonProgressTableCompanion
+    extends UpdateCompanion<LocalLessonProgress> {
+  final Value<String> lessonId;
+  final Value<int?> positionMs;
+  final Value<bool?> isCompleted;
+  final Value<String?> notes;
+  final Value<bool> isDirty;
+  final Value<int> updatedAtUs;
+  final Value<int> rowid;
+  const LessonProgressTableCompanion({
+    this.lessonId = const Value.absent(),
+    this.positionMs = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    this.updatedAtUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LessonProgressTableCompanion.insert({
+    required String lessonId,
+    this.positionMs = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isDirty = const Value.absent(),
+    required int updatedAtUs,
+    this.rowid = const Value.absent(),
+  }) : lessonId = Value(lessonId),
+       updatedAtUs = Value(updatedAtUs);
+  static Insertable<LocalLessonProgress> custom({
+    Expression<String>? lessonId,
+    Expression<int>? positionMs,
+    Expression<bool>? isCompleted,
+    Expression<String>? notes,
+    Expression<bool>? isDirty,
+    Expression<int>? updatedAtUs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (lessonId != null) 'lesson_id': lessonId,
+      if (positionMs != null) 'position_ms': positionMs,
+      if (isCompleted != null) 'is_completed': isCompleted,
+      if (notes != null) 'notes': notes,
+      if (isDirty != null) 'is_dirty': isDirty,
+      if (updatedAtUs != null) 'updated_at_us': updatedAtUs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LessonProgressTableCompanion copyWith({
+    Value<String>? lessonId,
+    Value<int?>? positionMs,
+    Value<bool?>? isCompleted,
+    Value<String?>? notes,
+    Value<bool>? isDirty,
+    Value<int>? updatedAtUs,
+    Value<int>? rowid,
+  }) {
+    return LessonProgressTableCompanion(
+      lessonId: lessonId ?? this.lessonId,
+      positionMs: positionMs ?? this.positionMs,
+      isCompleted: isCompleted ?? this.isCompleted,
+      notes: notes ?? this.notes,
+      isDirty: isDirty ?? this.isDirty,
+      updatedAtUs: updatedAtUs ?? this.updatedAtUs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (lessonId.present) {
+      map['lesson_id'] = Variable<String>(lessonId.value);
+    }
+    if (positionMs.present) {
+      map['position_ms'] = Variable<int>(positionMs.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<bool>(isCompleted.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (isDirty.present) {
+      map['is_dirty'] = Variable<bool>(isDirty.value);
+    }
+    if (updatedAtUs.present) {
+      map['updated_at_us'] = Variable<int>(updatedAtUs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LessonProgressTableCompanion(')
+          ..write('lessonId: $lessonId, ')
+          ..write('positionMs: $positionMs, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('notes: $notes, ')
+          ..write('isDirty: $isDirty, ')
+          ..write('updatedAtUs: $updatedAtUs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CourseFileTableTable extends CourseFileTable
+    with TableInfo<$CourseFileTableTable, CourseFileData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CourseFileTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _pathMeta = const VerificationMeta('path');
+  @override
+  late final GeneratedColumn<String> path = GeneratedColumn<String>(
+    'path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _unitIdMeta = const VerificationMeta('unitId');
+  @override
+  late final GeneratedColumn<String> unitId = GeneratedColumn<String>(
+    'unit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sizeBytesMeta = const VerificationMeta(
+    'sizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> sizeBytes = GeneratedColumn<int>(
+    'size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _downloadedAtUsMeta = const VerificationMeta(
+    'downloadedAtUs',
+  );
+  @override
+  late final GeneratedColumn<int> downloadedAtUs = GeneratedColumn<int>(
+    'downloaded_at_us',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    path,
+    unitId,
+    sizeBytes,
+    downloadedAtUs,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'course_file';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CourseFileData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('path')) {
+      context.handle(
+        _pathMeta,
+        path.isAcceptableOrUnknown(data['path']!, _pathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pathMeta);
+    }
+    if (data.containsKey('unit_id')) {
+      context.handle(
+        _unitIdMeta,
+        unitId.isAcceptableOrUnknown(data['unit_id']!, _unitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_unitIdMeta);
+    }
+    if (data.containsKey('size_bytes')) {
+      context.handle(
+        _sizeBytesMeta,
+        sizeBytes.isAcceptableOrUnknown(data['size_bytes']!, _sizeBytesMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sizeBytesMeta);
+    }
+    if (data.containsKey('downloaded_at_us')) {
+      context.handle(
+        _downloadedAtUsMeta,
+        downloadedAtUs.isAcceptableOrUnknown(
+          data['downloaded_at_us']!,
+          _downloadedAtUsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_downloadedAtUsMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {path};
+  @override
+  CourseFileData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CourseFileData(
+      path: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}path'],
+      )!,
+      unitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}unit_id'],
+      )!,
+      sizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size_bytes'],
+      )!,
+      downloadedAtUs: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}downloaded_at_us'],
+      )!,
+    );
+  }
+
+  @override
+  $CourseFileTableTable createAlias(String alias) {
+    return $CourseFileTableTable(attachedDatabase, alias);
+  }
+}
+
+class CourseFileData extends DataClass implements Insertable<CourseFileData> {
+  /// Caminho na API sem a assinatura, que muda de hora a hora (ex.: "media/{user}/{curso}/u13/…/video.mp4").
+  final String path;
+  final String unitId;
+  final int sizeBytes;
+  final int downloadedAtUs;
+  const CourseFileData({
+    required this.path,
+    required this.unitId,
+    required this.sizeBytes,
+    required this.downloadedAtUs,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['path'] = Variable<String>(path);
+    map['unit_id'] = Variable<String>(unitId);
+    map['size_bytes'] = Variable<int>(sizeBytes);
+    map['downloaded_at_us'] = Variable<int>(downloadedAtUs);
+    return map;
+  }
+
+  CourseFileTableCompanion toCompanion(bool nullToAbsent) {
+    return CourseFileTableCompanion(
+      path: Value(path),
+      unitId: Value(unitId),
+      sizeBytes: Value(sizeBytes),
+      downloadedAtUs: Value(downloadedAtUs),
+    );
+  }
+
+  factory CourseFileData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CourseFileData(
+      path: serializer.fromJson<String>(json['path']),
+      unitId: serializer.fromJson<String>(json['unitId']),
+      sizeBytes: serializer.fromJson<int>(json['sizeBytes']),
+      downloadedAtUs: serializer.fromJson<int>(json['downloadedAtUs']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'path': serializer.toJson<String>(path),
+      'unitId': serializer.toJson<String>(unitId),
+      'sizeBytes': serializer.toJson<int>(sizeBytes),
+      'downloadedAtUs': serializer.toJson<int>(downloadedAtUs),
+    };
+  }
+
+  CourseFileData copyWith({
+    String? path,
+    String? unitId,
+    int? sizeBytes,
+    int? downloadedAtUs,
+  }) => CourseFileData(
+    path: path ?? this.path,
+    unitId: unitId ?? this.unitId,
+    sizeBytes: sizeBytes ?? this.sizeBytes,
+    downloadedAtUs: downloadedAtUs ?? this.downloadedAtUs,
+  );
+  CourseFileData copyWithCompanion(CourseFileTableCompanion data) {
+    return CourseFileData(
+      path: data.path.present ? data.path.value : this.path,
+      unitId: data.unitId.present ? data.unitId.value : this.unitId,
+      sizeBytes: data.sizeBytes.present ? data.sizeBytes.value : this.sizeBytes,
+      downloadedAtUs: data.downloadedAtUs.present
+          ? data.downloadedAtUs.value
+          : this.downloadedAtUs,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CourseFileData(')
+          ..write('path: $path, ')
+          ..write('unitId: $unitId, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('downloadedAtUs: $downloadedAtUs')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(path, unitId, sizeBytes, downloadedAtUs);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CourseFileData &&
+          other.path == this.path &&
+          other.unitId == this.unitId &&
+          other.sizeBytes == this.sizeBytes &&
+          other.downloadedAtUs == this.downloadedAtUs);
+}
+
+class CourseFileTableCompanion extends UpdateCompanion<CourseFileData> {
+  final Value<String> path;
+  final Value<String> unitId;
+  final Value<int> sizeBytes;
+  final Value<int> downloadedAtUs;
+  final Value<int> rowid;
+  const CourseFileTableCompanion({
+    this.path = const Value.absent(),
+    this.unitId = const Value.absent(),
+    this.sizeBytes = const Value.absent(),
+    this.downloadedAtUs = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CourseFileTableCompanion.insert({
+    required String path,
+    required String unitId,
+    required int sizeBytes,
+    required int downloadedAtUs,
+    this.rowid = const Value.absent(),
+  }) : path = Value(path),
+       unitId = Value(unitId),
+       sizeBytes = Value(sizeBytes),
+       downloadedAtUs = Value(downloadedAtUs);
+  static Insertable<CourseFileData> custom({
+    Expression<String>? path,
+    Expression<String>? unitId,
+    Expression<int>? sizeBytes,
+    Expression<int>? downloadedAtUs,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (path != null) 'path': path,
+      if (unitId != null) 'unit_id': unitId,
+      if (sizeBytes != null) 'size_bytes': sizeBytes,
+      if (downloadedAtUs != null) 'downloaded_at_us': downloadedAtUs,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CourseFileTableCompanion copyWith({
+    Value<String>? path,
+    Value<String>? unitId,
+    Value<int>? sizeBytes,
+    Value<int>? downloadedAtUs,
+    Value<int>? rowid,
+  }) {
+    return CourseFileTableCompanion(
+      path: path ?? this.path,
+      unitId: unitId ?? this.unitId,
+      sizeBytes: sizeBytes ?? this.sizeBytes,
+      downloadedAtUs: downloadedAtUs ?? this.downloadedAtUs,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (path.present) {
+      map['path'] = Variable<String>(path.value);
+    }
+    if (unitId.present) {
+      map['unit_id'] = Variable<String>(unitId.value);
+    }
+    if (sizeBytes.present) {
+      map['size_bytes'] = Variable<int>(sizeBytes.value);
+    }
+    if (downloadedAtUs.present) {
+      map['downloaded_at_us'] = Variable<int>(downloadedAtUs.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CourseFileTableCompanion(')
+          ..write('path: $path, ')
+          ..write('unitId: $unitId, ')
+          ..write('sizeBytes: $sizeBytes, ')
+          ..write('downloadedAtUs: $downloadedAtUs, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2093,8 +3176,17 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $PendingSyncTableTable pendingSyncTable = $PendingSyncTableTable(
     this,
   );
+  late final $CourseCacheTableTable courseCacheTable = $CourseCacheTableTable(
+    this,
+  );
+  late final $LessonProgressTableTable lessonProgressTable =
+      $LessonProgressTableTable(this);
+  late final $CourseFileTableTable courseFileTable = $CourseFileTableTable(
+    this,
+  );
   late final DeckDao deckDao = DeckDao(this as AppDatabase);
   late final CardDao cardDao = CardDao(this as AppDatabase);
+  late final CourseDao courseDao = CourseDao(this as AppDatabase);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2103,6 +3195,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     deckTable,
     cardTable,
     pendingSyncTable,
+    courseCacheTable,
+    lessonProgressTable,
+    courseFileTable,
   ];
 }
 
@@ -2425,7 +3520,16 @@ class $$DeckTableTableTableManager
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$DeckTableTable, DeckTableData>(table),
+                  BaseReferences<_$AppDatabase, $DeckTableTable, DeckTableData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -2468,6 +3572,7 @@ typedef $$CardTableTableCreateCompanionBuilder =
       Value<DateTime?> speakingNextReview,
       Value<bool> isActive,
       required DateTime updatedAt,
+      Value<int?> createdAtUs,
       Value<int> rowid,
     });
 typedef $$CardTableTableUpdateCompanionBuilder =
@@ -2489,6 +3594,7 @@ typedef $$CardTableTableUpdateCompanionBuilder =
       Value<DateTime?> speakingNextReview,
       Value<bool> isActive,
       Value<DateTime> updatedAt,
+      Value<int?> createdAtUs,
       Value<int> rowid,
     });
 
@@ -2583,6 +3689,11 @@ class $$CardTableTableFilterComposer
 
   ColumnFilters<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAtUs => $composableBuilder(
+    column: $table.createdAtUs,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2680,6 +3791,11 @@ class $$CardTableTableOrderingComposer
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get createdAtUs => $composableBuilder(
+    column: $table.createdAtUs,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CardTableTableAnnotationComposer
@@ -2759,6 +3875,11 @@ class $$CardTableTableAnnotationComposer
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get createdAtUs => $composableBuilder(
+    column: $table.createdAtUs,
+    builder: (column) => column,
+  );
 }
 
 class $$CardTableTableTableManager
@@ -2809,6 +3930,7 @@ class $$CardTableTableTableManager
                 Value<DateTime?> speakingNextReview = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
+                Value<int?> createdAtUs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CardTableCompanion(
                 id: id,
@@ -2828,6 +3950,7 @@ class $$CardTableTableTableManager
                 speakingNextReview: speakingNextReview,
                 isActive: isActive,
                 updatedAt: updatedAt,
+                createdAtUs: createdAtUs,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -2849,6 +3972,7 @@ class $$CardTableTableTableManager
                 Value<DateTime?> speakingNextReview = const Value.absent(),
                 Value<bool> isActive = const Value.absent(),
                 required DateTime updatedAt,
+                Value<int?> createdAtUs = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CardTableCompanion.insert(
                 id: id,
@@ -2868,10 +3992,20 @@ class $$CardTableTableTableManager
                 speakingNextReview: speakingNextReview,
                 isActive: isActive,
                 updatedAt: updatedAt,
+                createdAtUs: createdAtUs,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$CardTableTable, CardTableData>(table),
+                  BaseReferences<_$AppDatabase, $CardTableTable, CardTableData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3073,7 +4207,16 @@ class $$PendingSyncTableTableTableManager
                 retryCount: retryCount,
               ),
           withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .map(
+                (e) => (
+                  e.readTable<$PendingSyncTableTable, PendingSyncData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $PendingSyncTableTable,
+                    PendingSyncData
+                  >(db, table, e),
+                ),
+              )
               .toList(),
           prefetchHooksCallback: null,
         ),
@@ -3097,6 +4240,633 @@ typedef $$PendingSyncTableTableProcessedTableManager =
       PendingSyncData,
       PrefetchHooks Function()
     >;
+typedef $$CourseCacheTableTableCreateCompanionBuilder =
+    CourseCacheTableCompanion Function({
+      required String cacheKey,
+      required String body,
+      required int savedAtUs,
+      Value<int> rowid,
+    });
+typedef $$CourseCacheTableTableUpdateCompanionBuilder =
+    CourseCacheTableCompanion Function({
+      Value<String> cacheKey,
+      Value<String> body,
+      Value<int> savedAtUs,
+      Value<int> rowid,
+    });
+
+class $$CourseCacheTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CourseCacheTableTable> {
+  $$CourseCacheTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get savedAtUs => $composableBuilder(
+    column: $table.savedAtUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CourseCacheTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CourseCacheTableTable> {
+  $$CourseCacheTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get cacheKey => $composableBuilder(
+    column: $table.cacheKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get savedAtUs => $composableBuilder(
+    column: $table.savedAtUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CourseCacheTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CourseCacheTableTable> {
+  $$CourseCacheTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get cacheKey =>
+      $composableBuilder(column: $table.cacheKey, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<int> get savedAtUs =>
+      $composableBuilder(column: $table.savedAtUs, builder: (column) => column);
+}
+
+class $$CourseCacheTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CourseCacheTableTable,
+          CourseCacheData,
+          $$CourseCacheTableTableFilterComposer,
+          $$CourseCacheTableTableOrderingComposer,
+          $$CourseCacheTableTableAnnotationComposer,
+          $$CourseCacheTableTableCreateCompanionBuilder,
+          $$CourseCacheTableTableUpdateCompanionBuilder,
+          (
+            CourseCacheData,
+            BaseReferences<
+              _$AppDatabase,
+              $CourseCacheTableTable,
+              CourseCacheData
+            >,
+          ),
+          CourseCacheData,
+          PrefetchHooks Function()
+        > {
+  $$CourseCacheTableTableTableManager(
+    _$AppDatabase db,
+    $CourseCacheTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CourseCacheTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CourseCacheTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CourseCacheTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> cacheKey = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<int> savedAtUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CourseCacheTableCompanion(
+                cacheKey: cacheKey,
+                body: body,
+                savedAtUs: savedAtUs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String cacheKey,
+                required String body,
+                required int savedAtUs,
+                Value<int> rowid = const Value.absent(),
+              }) => CourseCacheTableCompanion.insert(
+                cacheKey: cacheKey,
+                body: body,
+                savedAtUs: savedAtUs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CourseCacheTableTable, CourseCacheData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CourseCacheTableTable,
+                    CourseCacheData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CourseCacheTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CourseCacheTableTable,
+      CourseCacheData,
+      $$CourseCacheTableTableFilterComposer,
+      $$CourseCacheTableTableOrderingComposer,
+      $$CourseCacheTableTableAnnotationComposer,
+      $$CourseCacheTableTableCreateCompanionBuilder,
+      $$CourseCacheTableTableUpdateCompanionBuilder,
+      (
+        CourseCacheData,
+        BaseReferences<_$AppDatabase, $CourseCacheTableTable, CourseCacheData>,
+      ),
+      CourseCacheData,
+      PrefetchHooks Function()
+    >;
+typedef $$LessonProgressTableTableCreateCompanionBuilder =
+    LessonProgressTableCompanion Function({
+      required String lessonId,
+      Value<int?> positionMs,
+      Value<bool?> isCompleted,
+      Value<String?> notes,
+      Value<bool> isDirty,
+      required int updatedAtUs,
+      Value<int> rowid,
+    });
+typedef $$LessonProgressTableTableUpdateCompanionBuilder =
+    LessonProgressTableCompanion Function({
+      Value<String> lessonId,
+      Value<int?> positionMs,
+      Value<bool?> isCompleted,
+      Value<String?> notes,
+      Value<bool> isDirty,
+      Value<int> updatedAtUs,
+      Value<int> rowid,
+    });
+
+class $$LessonProgressTableTableFilterComposer
+    extends Composer<_$AppDatabase, $LessonProgressTableTable> {
+  $$LessonProgressTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get lessonId => $composableBuilder(
+    column: $table.lessonId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAtUs => $composableBuilder(
+    column: $table.updatedAtUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LessonProgressTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $LessonProgressTableTable> {
+  $$LessonProgressTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get lessonId => $composableBuilder(
+    column: $table.lessonId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDirty => $composableBuilder(
+    column: $table.isDirty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAtUs => $composableBuilder(
+    column: $table.updatedAtUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LessonProgressTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LessonProgressTableTable> {
+  $$LessonProgressTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get lessonId =>
+      $composableBuilder(column: $table.lessonId, builder: (column) => column);
+
+  GeneratedColumn<int> get positionMs => $composableBuilder(
+    column: $table.positionMs,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDirty =>
+      $composableBuilder(column: $table.isDirty, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAtUs => $composableBuilder(
+    column: $table.updatedAtUs,
+    builder: (column) => column,
+  );
+}
+
+class $$LessonProgressTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LessonProgressTableTable,
+          LocalLessonProgress,
+          $$LessonProgressTableTableFilterComposer,
+          $$LessonProgressTableTableOrderingComposer,
+          $$LessonProgressTableTableAnnotationComposer,
+          $$LessonProgressTableTableCreateCompanionBuilder,
+          $$LessonProgressTableTableUpdateCompanionBuilder,
+          (
+            LocalLessonProgress,
+            BaseReferences<
+              _$AppDatabase,
+              $LessonProgressTableTable,
+              LocalLessonProgress
+            >,
+          ),
+          LocalLessonProgress,
+          PrefetchHooks Function()
+        > {
+  $$LessonProgressTableTableTableManager(
+    _$AppDatabase db,
+    $LessonProgressTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LessonProgressTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LessonProgressTableTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LessonProgressTableTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> lessonId = const Value.absent(),
+                Value<int?> positionMs = const Value.absent(),
+                Value<bool?> isCompleted = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                Value<int> updatedAtUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LessonProgressTableCompanion(
+                lessonId: lessonId,
+                positionMs: positionMs,
+                isCompleted: isCompleted,
+                notes: notes,
+                isDirty: isDirty,
+                updatedAtUs: updatedAtUs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String lessonId,
+                Value<int?> positionMs = const Value.absent(),
+                Value<bool?> isCompleted = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<bool> isDirty = const Value.absent(),
+                required int updatedAtUs,
+                Value<int> rowid = const Value.absent(),
+              }) => LessonProgressTableCompanion.insert(
+                lessonId: lessonId,
+                positionMs: positionMs,
+                isCompleted: isCompleted,
+                notes: notes,
+                isDirty: isDirty,
+                updatedAtUs: updatedAtUs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LessonProgressTableTable, LocalLessonProgress>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LessonProgressTableTable,
+                    LocalLessonProgress
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LessonProgressTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LessonProgressTableTable,
+      LocalLessonProgress,
+      $$LessonProgressTableTableFilterComposer,
+      $$LessonProgressTableTableOrderingComposer,
+      $$LessonProgressTableTableAnnotationComposer,
+      $$LessonProgressTableTableCreateCompanionBuilder,
+      $$LessonProgressTableTableUpdateCompanionBuilder,
+      (
+        LocalLessonProgress,
+        BaseReferences<
+          _$AppDatabase,
+          $LessonProgressTableTable,
+          LocalLessonProgress
+        >,
+      ),
+      LocalLessonProgress,
+      PrefetchHooks Function()
+    >;
+typedef $$CourseFileTableTableCreateCompanionBuilder =
+    CourseFileTableCompanion Function({
+      required String path,
+      required String unitId,
+      required int sizeBytes,
+      required int downloadedAtUs,
+      Value<int> rowid,
+    });
+typedef $$CourseFileTableTableUpdateCompanionBuilder =
+    CourseFileTableCompanion Function({
+      Value<String> path,
+      Value<String> unitId,
+      Value<int> sizeBytes,
+      Value<int> downloadedAtUs,
+      Value<int> rowid,
+    });
+
+class $$CourseFileTableTableFilterComposer
+    extends Composer<_$AppDatabase, $CourseFileTableTable> {
+  $$CourseFileTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get downloadedAtUs => $composableBuilder(
+    column: $table.downloadedAtUs,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CourseFileTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $CourseFileTableTable> {
+  $$CourseFileTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get path => $composableBuilder(
+    column: $table.path,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get unitId => $composableBuilder(
+    column: $table.unitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sizeBytes => $composableBuilder(
+    column: $table.sizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get downloadedAtUs => $composableBuilder(
+    column: $table.downloadedAtUs,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CourseFileTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CourseFileTableTable> {
+  $$CourseFileTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get path =>
+      $composableBuilder(column: $table.path, builder: (column) => column);
+
+  GeneratedColumn<String> get unitId =>
+      $composableBuilder(column: $table.unitId, builder: (column) => column);
+
+  GeneratedColumn<int> get sizeBytes =>
+      $composableBuilder(column: $table.sizeBytes, builder: (column) => column);
+
+  GeneratedColumn<int> get downloadedAtUs => $composableBuilder(
+    column: $table.downloadedAtUs,
+    builder: (column) => column,
+  );
+}
+
+class $$CourseFileTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CourseFileTableTable,
+          CourseFileData,
+          $$CourseFileTableTableFilterComposer,
+          $$CourseFileTableTableOrderingComposer,
+          $$CourseFileTableTableAnnotationComposer,
+          $$CourseFileTableTableCreateCompanionBuilder,
+          $$CourseFileTableTableUpdateCompanionBuilder,
+          (
+            CourseFileData,
+            BaseReferences<
+              _$AppDatabase,
+              $CourseFileTableTable,
+              CourseFileData
+            >,
+          ),
+          CourseFileData,
+          PrefetchHooks Function()
+        > {
+  $$CourseFileTableTableTableManager(
+    _$AppDatabase db,
+    $CourseFileTableTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CourseFileTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CourseFileTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CourseFileTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> path = const Value.absent(),
+                Value<String> unitId = const Value.absent(),
+                Value<int> sizeBytes = const Value.absent(),
+                Value<int> downloadedAtUs = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CourseFileTableCompanion(
+                path: path,
+                unitId: unitId,
+                sizeBytes: sizeBytes,
+                downloadedAtUs: downloadedAtUs,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String path,
+                required String unitId,
+                required int sizeBytes,
+                required int downloadedAtUs,
+                Value<int> rowid = const Value.absent(),
+              }) => CourseFileTableCompanion.insert(
+                path: path,
+                unitId: unitId,
+                sizeBytes: sizeBytes,
+                downloadedAtUs: downloadedAtUs,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CourseFileTableTable, CourseFileData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CourseFileTableTable,
+                    CourseFileData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CourseFileTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CourseFileTableTable,
+      CourseFileData,
+      $$CourseFileTableTableFilterComposer,
+      $$CourseFileTableTableOrderingComposer,
+      $$CourseFileTableTableAnnotationComposer,
+      $$CourseFileTableTableCreateCompanionBuilder,
+      $$CourseFileTableTableUpdateCompanionBuilder,
+      (
+        CourseFileData,
+        BaseReferences<_$AppDatabase, $CourseFileTableTable, CourseFileData>,
+      ),
+      CourseFileData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3107,4 +4877,10 @@ class $AppDatabaseManager {
       $$CardTableTableTableManager(_db, _db.cardTable);
   $$PendingSyncTableTableTableManager get pendingSyncTable =>
       $$PendingSyncTableTableTableManager(_db, _db.pendingSyncTable);
+  $$CourseCacheTableTableTableManager get courseCacheTable =>
+      $$CourseCacheTableTableTableManager(_db, _db.courseCacheTable);
+  $$LessonProgressTableTableTableManager get lessonProgressTable =>
+      $$LessonProgressTableTableTableManager(_db, _db.lessonProgressTable);
+  $$CourseFileTableTableTableManager get courseFileTable =>
+      $$CourseFileTableTableTableManager(_db, _db.courseFileTable);
 }

@@ -1,0 +1,293 @@
+@using System.Globalization
+@using FluentFlow.Web.Client.Components.Pages.Courses
+@inject ApiClient Api
+@inject ILogger<HomeDashboard> Logger
+
+<div class="home-head">
+    <MudText Typo="Typo.h4">@Lang["Auth.WelcomeBack"]@(string.IsNullOrWhiteSpace(UserName) ? "" : $", {UserName.Split(' ')[0]}")</MudText>
+    <MudText Class="mud-text-secondary">@Today()</MudText>
+</div>
+
+@if (_loading)
+{
+    <LoadingSpinner />
+}
+else
+{
+    @if (_failed)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mb-4">@Lang["Home.LoadError"]</MudAlert>
+    }
+
+    @if (_decks.Count == 0 && _course is null)
+    {
+        @if (!_failed)
+        {
+            <div class="panel panel--main">
+                <div class="panel__title">@Lang["Decks.NoDecks"]</div>
+                <p class="panel__text">@Lang["Home.InitialMessage"]</p>
+                <MudButton Class="panel__button" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Add" Href="/decks">@Lang["Home.CreateFirstDeck"]</MudButton>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="today">
+            <!-- Curso -->
+            @if (_course is not null)
+            {
+                <section class="panel panel--main">
+                    <div class="panel__label">
+                        <a href="/courses/@_course.Id">@_course.Title</a>
+                        <span>@Lang["Courses.Progress", _course.CompletedLessons, _course.TotalLessons]</span>
+                    </div>
+                    @if (_next is { } next)
+                    {
+                        <div class="panel__title">@next.Lesson.Title</div>
+                        <p class="panel__text">@Lang["Courses.UnitDay", next.Unit.Number, next.Lesson.Day] · @Lang[CourseUi.TypeKey(next.Lesson.Type)]</p>
+                        <MudButton Class="panel__button" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.PlayArrow" Href="@CourseUi.LessonUrl(next.Lesson.Id)">
+                            @(next.Lesson.PositionMs > 0
+                                ? Lang["Courses.ContinueAt", CourseUi.FormatTime(next.Lesson.PositionMs)]
+                                : _course.CompletedLessons > 0 ? Lang["Common.Continue"] : Lang["Courses.Start"])
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <div class="panel__title">@Lang["Courses.AllDone"]</div>
+                        <MudButton Class="panel__button" Variant="Variant.Filled" Href="@($"/courses/{_course.Id}")">@Lang["Home.OpenCourse"]</MudButton>
+                    }
+                    <div class="bar" role="progressbar" aria-label="@_course.Title" aria-valuemin="0" aria-valuemax="@_course.TotalLessons" aria-valuenow="@_course.CompletedLessons">
+                        <span style="width:@Css(CourseUi.Percent(_course.CompletedLessons, _course.TotalLessons))"></span>
+                    </div>
+                </section>
+            }
+
+            <!-- Revisão do dia -->
+            <section class="panel @(_course is null ? "panel--main" : "panel--side")">
+                <div class="panel__label">@Lang["Home.Review"]</div>
+                @if (_decks.Count == 0)
+                {
+                    <p class="panel__text">@Lang["Home.Review.NoDeck"]</p>
+                }
+                else if (_first is null)
+                {
+                    <div class="panel__title">@Lang["Common.UpToDate"]</div>
+                    <p class="panel__text">@Lang["Home.Review.Done"]</p>
+                }
+                else
+                {
+                    <div class="counts">
+                        <div><strong>@_decks.Sum(d => d.Stats?.DueToday ?? 0)</strong> @Lang["Home.Review.Due"]</div>
+                        <div><strong>@_decks.Sum(d => d.Stats?.NewToday ?? 0)</strong> @Lang["Home.Review.New"]</div>
+                    </div>
+                    <MudButton Class="@(_course is null ? "panel__button" : "")" Variant="Variant.Filled" Color="@(_course is null ? Color.Default : Color.Primary)"
+                               StartIcon="@Icons.Material.Filled.Style" Href="@StudyUrl(_first.Deck)">
+                        @Lang["Common.StudyNow"]
+                    </MudButton>
+                    @if (_decks.Count > 1)
+                    {
+                        <p class="panel__hint">@Lang["Home.Review.First", _first.Deck.Name]</p>
+                    }
+                }
+            </section>
+        </div>
+
+        <!-- A seguir -->
+        @if (_tasks.Count > 0)
+        {
+            <h2 class="section-title">@Lang["Podcasts.UpNext"]</h2>
+            <div class="tasks">
+                @foreach (var task in _tasks)
+                {
+                    <a class="task" href="@task.Url">
+                        <MudIcon Icon="@task.Icon" Color="Color.Primary" />
+                        <span class="task__body">
+                            <span class="task__title">@task.Title</span>
+                            <span class="task__meta">@task.Detail</span>
+                        </span>
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" />
+                    </a>
+                }
+            </div>
+        }
+
+        @if (_decks.Count > 0)
+        {
+            <div class="lower">
+                <!-- Decks -->
+                <section>
+                    <div class="section-head">
+                        <h2 class="section-title">@Lang["Decks.Title"]</h2>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/decks">@Lang["Common.ViewAllDecks"]</MudButton>
+                    </div>
+                    <table class="decks">
+                        <thead>
+                            <tr>
+                                <th scope="col">Deck</th>
+                                <th scope="col" class="num">@Lang["Home.Decks.Due"]</th>
+                                <th scope="col" class="num">@Lang["Home.Decks.New"]</th>
+                                <th scope="col" class="num wide">@Lang["Decks.Cards"]</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in _decks.Take(MaxDecks))
+                            {
+                                <tr @key="item.Deck.Id">
+                                    <td><a href="/decks/@item.Deck.Id">@item.Deck.Name</a> <span class="lang">@item.Deck.Language.ToUpperInvariant()</span></td>
+                                    <td class="num">@(item.Stats?.DueToday.ToString() ?? "-")</td>
+                                    <td class="num">@(item.Stats?.NewToday.ToString() ?? "-")</td>
+                                    <td class="num wide">@item.Deck.TotalCards</td>
+                                    <td class="action">
+                                        @if (item.Pending > 0)
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Href="@StudyUrl(item.Deck)" aria-label="@($"{Lang["Common.Study"].Value}: {item.Deck.Name}")">@Lang["Common.Study"]</MudButton>
+                                        }
+                                        else if (item.Stats is { TotalCards: > 0 })
+                                        {
+                                            <span class="done"><MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" /> @Lang["Common.UpToDate"]</span>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Actividade -->
+                <section>
+                    <h2 class="section-title">@Lang["Home.Activity"]</h2>
+                    @if (_days.Sum(d => d.Count) is var total && total == 0)
+                    {
+                        <p class="mud-text-secondary">@Lang["Home.Activity.None"]</p>
+                    }
+                    else
+                    {
+                        var max = _days.Max(d => d.Count);
+                        <p class="activity-total"><strong>@total</strong> @Lang["Home.Activity.Total", _days.Count(d => d.Count > 0)]</p>
+                        <div class="days" role="img" aria-label="@($"{total} {Lang["Home.Activity.Total", _days.Count(d => d.Count > 0)].Value}")">
+                            @foreach (var day in _days)
+                            {
+                                <div class="day" title="@($"{day.Date:d}: {day.Count}")">
+                                    <span class="@(day.Count == 0 ? "empty" : "")" style="height:@Css(100.0 * day.Count / max)"></span>
+                                </div>
+                            }
+                        </div>
+                        <div class="days-axis"><span>@_days[0].Date.ToString("M")</span><span>@Lang["Home.Activity.Today"]</span></div>
+                    }
+                </section>
+            </div>
+        }
+    }
+}
+
+@code {
+    [Parameter] public string? UserName { get; set; }
+
+    private const int MaxDecks = 6;
+    private const int ActivityDays = 14;
+    // Abaixo disto a API não monta um quiz
+    private const int MinQuizPhrases = 6;
+
+    private sealed record DeckItem(DeckDto Deck, DashboardDto? Stats)
+    {
+        public int Pending => (Stats?.DueToday ?? 0) + (Stats?.NewToday ?? 0);
+    }
+
+    private sealed record HomeTask(string Icon, string Title, string Detail, string Url);
+
+    private bool _loading = true;
+    private bool _failed;
+    private List<DeckItem> _decks = [];
+    private DeckItem? _first;
+    private CourseMapDto? _course;
+    private (CourseUnitDto Unit, LessonSummaryDto Lesson)? _next;
+    private PodcastLibraryDto? _podcasts;
+    private List<HomeTask> _tasks = [];
+    private List<(DateTime Date, int Count)> _days = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Cada parte falha sozinha: sem podcasts, o resto da página continua útil
+        await Task.WhenAll(TryAsync(LoadDecksAsync), TryAsync(LoadCourseAsync), TryAsync(LoadPodcastsAsync));
+        _tasks = BuildTasks();
+        _loading = false;
+    }
+
+    private async Task TryAsync(Func<Task> load)
+    {
+        try { await load(); }
+        catch (Exception ex)
+        {
+            _failed = true;
+            Logger.LogWarning(ex, "Falha ao carregar parte da página inicial");
+        }
+    }
+
+    private async Task LoadDecksAsync()
+    {
+        var decks = await Api.GetDecksAsync(pageSize: 50);
+        var items = await Task.WhenAll((decks?.Items ?? []).Select(async deck => new DeckItem(deck, await Api.GetDashboardAsync(deck.Id))));
+
+        // Primeiro as revisões, que perdem com a espera; depois os cards novos
+        _decks = [.. items.OrderByDescending(d => d.Stats?.DueToday ?? 0).ThenByDescending(d => d.Pending)];
+        _first = _decks.FirstOrDefault(d => d.Pending > 0);
+
+        var counts = items.SelectMany(d => d.Stats?.Last30Days ?? []).ToLookup(d => d.Date.Date, d => d.CardsReviewed);
+        var today = DateTime.UtcNow.Date; // a API conta os dias em UTC
+        _days = [.. Enumerable.Range(1 - ActivityDays, ActivityDays).Select(i => today.AddDays(i)).Select(date => (date, counts[date].Sum()))];
+    }
+
+    private async Task LoadCourseAsync()
+    {
+        var courses = Require(await Api.GetCoursesAsync());
+        if ((courses.FirstOrDefault(c => c.CompletedLessons < c.TotalLessons) ?? courses.FirstOrDefault()) is not { } course) return;
+
+        _course = Require(await Api.GetCourseMapAsync(course.Id));
+        _next = _course.Units.SelectMany(u => u.Lessons, (Unit, Lesson) => (Unit, Lesson))
+            .Where(x => x.Lesson.Id == _course.ContinueLessonId)
+            .Select(x => ((CourseUnitDto, LessonSummaryDto)?)x)
+            .FirstOrDefault();
+    }
+
+    private async Task LoadPodcastsAsync() => _podcasts = Require(await Api.GetPodcastLibraryAsync());
+
+    private static T Require<T>(ApiResult<T> result) => result.Success ? result.Value! : throw new InvalidOperationException(result.Error);
+
+    private List<HomeTask> BuildTasks()
+    {
+        var tasks = new List<HomeTask>();
+
+        // Quiz da última unidade acabada, até ficar dominada
+        var finished = _course?.Units.LastOrDefault(u => u.CompletedLessons == u.TotalLessons && u.Lessons.Sum(l => l.PhraseCount - l.PhrasesToReview) >= MinQuizPhrases);
+        if (finished is not null && (finished.BestQuizScore ?? 0) < CourseUi.QuizPass)
+            tasks.Add(new(Icons.Material.Filled.Quiz, Lang["Home.Quiz", finished.Number],
+                finished.BestQuizScore is { } score ? Lang["Courses.Quiz.Best", score] : Lang["Courses.Quiz.NotDone"],
+                $"{CourseUi.UnitUrl(_course!.Id, finished.Number)}/quiz"));
+
+        // Frases da unidade em curso que ainda não podem ir para o quiz nem para o deck
+        var current = _next?.Unit ?? _course?.Units.LastOrDefault();
+        if (current?.Lessons.Sum(l => l.PhrasesToReview) is > 0 and var toReview)
+            tasks.Add(new(Icons.Material.Filled.RateReview, Lang["Courses.Review.Title"], Lang["Home.Phrases", current.Number, toReview],
+                $"{CourseUi.UnitUrl(_course!.Id, current.Number)}/review"));
+
+        if (_podcasts?.ContinueListening is { } playing)
+            tasks.Add(new(Icons.Material.Filled.Podcasts, playing.Title,
+                $"Podcast · {Lang["Podcasts.StoppedAt", CourseUi.FormatTime(playing.Progress?.PositionMs ?? 0), CourseUi.FormatTime(playing.DurationMs)].Value}", $"/podcasts/{playing.Id}"));
+        else if (_podcasts?.UpNext is { } upNext)
+            tasks.Add(new(Icons.Material.Filled.Podcasts, upNext.Title, $"Podcast · {CourseUi.FormatTime(upNext.DurationMs)}", $"/podcasts/{upNext.Id}"));
+
+        return tasks;
+    }
+
+    private static string StudyUrl(DeckDto deck) => $"/decks/{deck.Id}/study";
+
+    private static string Today()
+    {
+        var culture = CultureInfo.CurrentUICulture;
+        var text = DateTime.Now.ToString($"dddd, {culture.DateTimeFormat.MonthDayPattern}", culture);
+        return char.ToUpper(text[0], culture) + text[1..];
+    }
+
+    private static string Css(double percent) => FormattableString.Invariant($"{percent:0.#}%");
+}

@@ -44,7 +44,7 @@ public class AuthorizationMessageHandler(
             // Outro pedido concorrente já renovou o token entretanto — não repetir o refresh
             var refreshed = !string.IsNullOrEmpty(currentToken) && currentToken != tokenAtFailure
                 ? true
-                : await GetOrStartRefreshAsync();
+                : await GetOrStartRefreshAsync(request.RequestUri!);
 
             if (refreshed)
             {
@@ -63,7 +63,7 @@ public class AuthorizationMessageHandler(
         return response;
     }
 
-    private async Task<bool> GetOrStartRefreshAsync()
+    private async Task<bool> GetOrStartRefreshAsync(Uri apiUri)
     {
         await RefreshLock.WaitAsync();
         try
@@ -72,7 +72,7 @@ public class AuthorizationMessageHandler(
             if (_refreshInFlight is { IsCompleted: false })
                 return await _refreshInFlight;
 
-            _refreshInFlight = TryRefreshAsync();
+            _refreshInFlight = TryRefreshAsync(apiUri);
             return await _refreshInFlight;
         }
         finally
@@ -81,13 +81,14 @@ public class AuthorizationMessageHandler(
         }
     }
 
-    private async Task<bool> TryRefreshAsync()
+    private async Task<bool> TryRefreshAsync(Uri apiUri)
     {
         var refreshToken = await authStateProvider.GetRefreshTokenAsync();
         if (refreshToken is null) return false;
 
-        // Criar HttpClient sem o handler para evitar loop
-        using var client = new HttpClient { BaseAddress = new Uri(nav.BaseUri) };
+        // Criar HttpClient sem o handler para evitar loop.
+        // O refresh é na API (a mesma do pedido que falhou), que não está no endereço do site.
+        using var client = new HttpClient { BaseAddress = new Uri(apiUri, "/") };
         var result = await client.PostAsJsonAsync("api/auth/refresh",
             new { refreshToken });
 

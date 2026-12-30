@@ -1,0 +1,520 @@
+@page "/courses/{CourseId:guid}/units/{Number:int}/quiz"
+@inject ApiClient Api
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@inject NavigationManager Nav
+@implements IAsyncDisposable
+
+<PageTitle>FluentFlow - @Lang["Courses.Quiz.Title"]</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="@CourseUi.UnitUrl(CourseId, Number)">
+            @Lang["Courses.Unit", Number]@(_overview is null ? "" : $": {_overview.UnitTitle}")
+        </MudButton>
+
+        <div class="quiz">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            }
+            else if (_overview is null)
+            {
+                <LoadingSpinner />
+            }
+            else if (_quiz is null)
+            {
+                <!-- Entrada -->
+                <MudText Typo="Typo.h4" Class="mb-2">@Lang["Courses.Quiz.Title"]</MudText>
+                @if (_overview.QuestionCount == 0 && _overview.OpenTotal is null)
+                {
+                    <MudAlert Severity="Severity.Info">@Lang["Courses.Quiz.NotEnough"]</MudAlert>
+                }
+                else
+                {
+                    <MudText Class="mb-4">@Lang["Courses.Quiz.Intro", _overview.OpenTotal ?? _overview.QuestionCount]</MudText>
+                    @if (_overview.OpenTotal is null)
+                    {
+                        <MudSwitch T="bool" @bind-Value="_speaking" Color="Color.Primary" Label="@Lang["Courses.Quiz.IncludeSpeaking"]" Class="mb-3" />
+                    }
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.PlayArrow" Disabled="_busy" OnClick="StartAsync">
+                        @(_overview.OpenTotal is { } total ? Lang["Courses.Quiz.Resume", _overview.OpenAnswered ?? 0, total] : Lang["Courses.Quiz.Start"])
+                    </MudButton>
+                }
+                @if (_overview.PhrasesToReview > 0)
+                {
+                    <p class="quiz-note">
+                        @Lang["Courses.Quiz.ToReviewHint", _overview.PhrasesToReview]
+                        <a href="@($"{CourseUi.UnitUrl(CourseId, Number)}/review")">@Lang["Courses.Review.Title"]</a>
+                    </p>
+                }
+
+                @if (_overview.History.Count > 0)
+                {
+                    <MudText Typo="Typo.h6" Class="mt-8 mb-2">@Lang["Courses.Quiz.History"]</MudText>
+                    @foreach (var past in _overview.History)
+                    {
+                        <button type="button" class="history" @onclick="@(() => ShowAsync(past.Id))">
+                            <span class="history__score">@past.Score%</span>
+                            <span class="history__skills">@string.Join(" · ", past.Skills.Select(s => $"{SkillName(s.Kind)} {s.Correct}/{s.Total}"))</span>
+                            <span class="history__date">@past.CompletedAt.ToLocalTime().ToString("g")</span>
+                        </button>
+                    }
+                }
+            }
+            else if (_question is { } question)
+            {
+                <!-- Pergunta -->
+                <div class="quiz-top">
+                    <span>@SkillName(question.Kind)</span>
+                    <span>@Lang["Courses.Quiz.Question", _index + 1, _quiz.Questions.Count]</span>
+                </div>
+                <MudProgressLinear Color="Color.Primary" Rounded Size="Size.Medium" Value="@CourseUi.Percent(_index, _quiz.Questions.Count)" Class="mb-6" />
+
+                <div @key="question.Id">
+                    <h1 class="quiz-ask">@Lang[$"Courses.Quiz.Ask.{question.Kind}"]</h1>
+
+                    @if (question.Prompt is not null)
+                    {
+                        <p class="quiz-prompt">@question.Prompt</p>
+                    }
+                    @if (question.AudioUrl is not null)
+                    {
+                        <div class="quiz-listen">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.VolumeUp" OnClick="@(() => PlayAsync(question.AudioUrl, 1))">@Lang["Courses.Lesson.Listen"]</MudButton>
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" OnClick="@(() => PlayAsync(question.AudioUrl, 0.7))">@Lang["Courses.Quiz.Slow"]</MudButton>
+                        </div>
+                    }
+
+                    @if (question.Options is not null)
+                    {
+                        <div class="options">
+                            @foreach (var option in question.Options)
+                            {
+                                <button type="button" class="option @OptionCss(option)" disabled="@(_busy || _result is not null)" @onclick="@(() => AnswerAsync(option))">@option</button>
+                            }
+                        </div>
+                    }
+                    else if (question.Kind == nameof(QuizQuestionKind.Speak))
+                    {
+                        @if (_recording)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Error" Size="Size.Large" StartIcon="@Icons.Material.Filled.Stop" OnClick="StopRecordingAsync">@Lang["Courses.Quiz.StopRecording", _seconds]</MudButton>
+                        }
+                        else if (_transcribing)
+                        {
+                            <div class="quiz-wait" role="status"><MudProgressCircular Size="Size.Small" Indeterminate Color="Color.Primary" /> @Lang["Courses.Quiz.Transcribing"]</div>
+                        }
+                        else if (_result is null)
+                        {
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.Mic" Disabled="_busy" OnClick="StartRecordingAsync">@Lang["Courses.Quiz.Record"]</MudButton>
+                        }
+                    }
+                    else if (_result is null)
+                    {
+                        <MudTextField @ref="_input" T="string" @bind-Value="_answer" Label="@Lang["Courses.Quiz.Answer"]" Variant="Variant.Outlined" Immediate MaxLength="1000"
+                                      Disabled="_busy" OnKeyDown="OnInputKeyAsync" UserAttributes="@InputAttributes" />
+                    }
+
+                    @if (_result is { } result)
+                    {
+                        <!-- Correcção -->
+                        <div class="feedback @(result.IsCorrect ? "feedback--ok" : "feedback--wrong")" role="status">
+                            <div class="feedback__title">
+                                <MudIcon Icon="@(result.IsCorrect ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.Cancel)" />
+                                @Verdict(result)
+                            </div>
+                            @if (question.Options is null && result.Answer.Length > 0)
+                            {
+                                <div class="feedback__label">@Lang[question.Kind == nameof(QuizQuestionKind.Speak) ? "Courses.Quiz.UnderstoodLabel" : "Courses.Quiz.Answer"]</div>
+                                <div class="feedback__text">@(AnswerView(result))</div>
+                            }
+                            <div class="feedback__label">@Lang["Courses.Quiz.Expected"]</div>
+                            <div class="feedback__text">
+                                <span lang="@_quiz.Language">@result.Text</span>
+                                @if (result.AudioUrl is not null)
+                                {
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.VolumeUp" aria-label="@Lang["Courses.Lesson.Listen"]" OnClick="@(() => PlayAsync(result.AudioUrl, 1))" />
+                                }
+                            </div>
+                            @if (question.Prompt is null)
+                            {
+                                <div class="feedback__translation">@result.Translation</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="quiz-actions">
+                        @if (_result is null)
+                        {
+                            @if (question.Options is null && question.Kind != nameof(QuizQuestionKind.Speak))
+                            {
+                                <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || string.IsNullOrWhiteSpace(_answer))" OnClick="@(() => AnswerAsync(_answer))">@Lang["Courses.Quiz.Check"]</MudButton>
+                            }
+                            <MudButton Variant="Variant.Text" Disabled="@(_busy || _recording || _transcribing)" OnClick="@(() => AnswerAsync(""))">@Lang["Courses.Quiz.Skip"]</MudButton>
+                        }
+                        else if (!_recording && !_transcribing)
+                        {
+                            <MudButton @ref="_next" Variant="Variant.Filled" Color="Color.Primary" Disabled="_busy" EndIcon="@Icons.Material.Filled.ArrowForward" OnClick="NextAsync">
+                                @(_index + 1 < _quiz.Questions.Count ? Lang["Common.Continue"] : Lang["Courses.Quiz.Finish"])
+                            </MudButton>
+                            @if (!_result.IsCorrect && question.Kind == nameof(QuizQuestionKind.Speak))
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Mic" Disabled="_busy" OnClick="StartRecordingAsync">@Lang["Courses.Quiz.RecordAgain"]</MudButton>
+                            }
+                            @if (CanAccept(_result, question))
+                            {
+                                <MudButton Variant="Variant.Text" Disabled="_busy" OnClick="@(() => AcceptAsync(question))">@Lang["Courses.Quiz.Accept"]</MudButton>
+                            }
+                        }
+                    </div>
+                </div>
+            }
+            else
+            {
+                <!-- Resultado -->
+                <MudText Typo="Typo.overline" Class="mud-text-secondary">@Lang["Courses.Quiz.Title"]</MudText>
+                <div class="score">
+                    <span class="score__value">@_quiz.Score%</span>
+                    <div>
+                        <div class="score__count">@Lang["Courses.Quiz.Result", _quiz.Skills.Sum(s => s.Correct), _quiz.Questions.Count]</div>
+                        <div>@Lang[_quiz.Score >= CourseUi.QuizPass ? "Courses.Quiz.Passed" : _quiz.Score >= 50 ? "Courses.Quiz.Almost" : "Courses.Quiz.Failed"]</div>
+                    </div>
+                </div>
+                <div class="skills">
+                    @foreach (var skill in _quiz.Skills)
+                    {
+                        <div class="skill">
+                            <span class="skill__name">@SkillName(skill.Kind)</span>
+                            <MudProgressLinear Color="Color.Primary" Rounded Size="Size.Medium" Value="@CourseUi.Percent(skill.Correct, skill.Total)" />
+                            <span>@skill.Correct/@skill.Total</span>
+                        </div>
+                    }
+                </div>
+
+                <MudText Typo="Typo.h6" Class="mt-8 mb-2">@Lang["Courses.Quiz.Mistakes"]</MudText>
+                @if (_quiz.Questions.All(q => q.Result!.IsCorrect))
+                {
+                    <MudText>@Lang["Courses.Quiz.NoMistakes"]</MudText>
+                }
+                @if (ToDeck.Count > 0)
+                {
+                    <MudButton Class="mb-2" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAdd" Disabled="_busy" OnClick="AddMistakesAsync">
+                        @Lang["Courses.Deck.AddMany", ToDeck.Count]
+                    </MudButton>
+                }
+                @foreach (var mistake in _quiz.Questions.Where(q => !q.Result!.IsCorrect))
+                {
+                    var r = mistake.Result!;
+                    <div @key="mistake.Id" class="mistake">
+                        <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.VolumeUp" Disabled="@(r.AudioUrl is null)"
+                                       aria-label="@($"{Lang["Courses.Lesson.Listen"].Value}: {r.Text}")" OnClick="@(() => PlayAsync(r.AudioUrl, 1))" />
+                        <div class="mistake__body">
+                            <div><span lang="@_quiz.Language">@r.Text</span></div>
+                            <div class="mistake__translation">@r.Translation</div>
+                            <div class="mistake__answer">
+                                @SkillName(mistake.Kind):
+                                @if (r.Answer.Length == 0)
+                                {
+                                    @Lang["Courses.Quiz.Skipped"]
+                                }
+                                else
+                                {
+                                    @(AnswerView(r))
+                                }
+                            </div>
+                        </div>
+                        @if (CanAccept(r, mistake))
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Text" Disabled="_busy" OnClick="@(() => AcceptAsync(mistake))">@Lang["Courses.Quiz.Accept"]</MudButton>
+                        }
+                    </div>
+                }
+
+                <div class="quiz-actions">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BackToStartAsync">@Lang["Courses.Quiz.Again"]</MudButton>
+                    <MudButton Variant="Variant.Text" Href="@CourseUi.UnitUrl(CourseId, Number)">@Lang["Courses.Quiz.BackToUnit"]</MudButton>
+                </div>
+            }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+    [Parameter] public int Number { get; set; }
+
+    private const int MaxSeconds = 20;
+    private const string SpeakingKey = "ff_quiz_speaking";
+
+    // O browser não pode ajudar: num ditado, o corrector ortográfico dava a resposta
+    private static readonly Dictionary<string, object?> InputAttributes = new()
+    {
+        ["lang"] = "en", ["spellcheck"] = "false", ["autocomplete"] = "off", ["autocorrect"] = "off", ["autocapitalize"] = "off"
+    };
+
+    private QuizOverviewDto? _overview;
+    private QuizAttemptDto? _quiz;
+    private QuizQuestionDto? _question;
+    private QuizResultDto? _result;
+    private int _index;
+    private string? _error;
+    private bool _busy;
+    private bool _speaking = true;
+    private string _answer = "";
+
+    private MudTextField<string>? _input;
+    private MudButton? _next;
+    private bool _focusInput;
+    private bool _focusNext;
+
+    private bool _recording;
+    private bool _transcribing;
+    private int _seconds;
+    private CancellationTokenSource? _timer;
+
+    // ── Carregar ────────────────────────────────────────────────────────────────
+
+    protected override async Task OnInitializedAsync()
+    {
+        _speaking = await JS.InvokeAsync<string?>("localStorage.getItem", SpeakingKey) != "0";
+        await LoadOverviewAsync();
+    }
+
+    private async Task LoadOverviewAsync()
+    {
+        if (_overview is null)
+        {
+            var map = await Api.GetCourseMapAsync(CourseId);
+            if (!map.Success) { _error = LocalizationHelper.TranslateApiError(map.Error); return; }
+            if (map.Value!.Units.FirstOrDefault(u => u.Number == Number) is not { } unit) { _error = Lang["Courses.UnitNotFound"].Value; return; }
+            _unitId = unit.Id;
+        }
+        var overview = await Api.GetQuizOverviewAsync(_unitId);
+        if (overview.Success) _overview = overview.Value;
+        else _error = LocalizationHelper.TranslateApiError(overview.Error);
+    }
+
+    private Guid _unitId;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Só com o teclado: Enter verifica, Enter continua
+        try
+        {
+            if (_focusInput && _input is not null) { _focusInput = false; await _input.FocusAsync(); }
+            if (_focusNext && _next is not null) { _focusNext = false; await _next.FocusAsync(); }
+        }
+        catch (JSException) { /* o elemento já saiu da página: fica sem foco */ }
+    }
+
+    private async Task StartAsync()
+    {
+        _busy = true;
+        await JS.InvokeVoidAsync("localStorage.setItem", SpeakingKey, _speaking ? "1" : "0");
+        var result = await Api.StartQuizAsync(_unitId, _speaking);
+        _busy = false;
+        if (!result.Success) { Fail(result.Error); return; }
+        _quiz = result.Value!;
+        var next = _quiz.Questions.ToList().FindIndex(q => q.Result is null);
+        if (next < 0) await FinishAsync(); // tudo respondido, faltava fechar
+        else await OpenQuestionAsync(next);
+    }
+
+    private async Task ShowAsync(Guid attemptId)
+    {
+        var result = await Api.GetQuizAsync(attemptId);
+        if (result.Success) { _question = null; _quiz = result.Value; }
+        else Fail(result.Error);
+    }
+
+    private async Task BackToStartAsync()
+    {
+        _quiz = null;
+        _question = null;
+        await LoadOverviewAsync();
+    }
+
+    // ── Perguntas ───────────────────────────────────────────────────────────────
+
+    private async Task OpenQuestionAsync(int index)
+    {
+        _index = index;
+        _question = _quiz!.Questions[index];
+        _result = null;
+        _answer = "";
+        _input = null; // os da pergunta anterior já não existem
+        _next = null;
+        _focusInput = _question.Kind is nameof(QuizQuestionKind.Dictation) or nameof(QuizQuestionKind.Write);
+        StateHasChanged();
+        if (_question.AudioUrl is { } url) await PlayAsync(url, 1);
+    }
+
+    private async Task OnInputKeyAsync(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && !string.IsNullOrWhiteSpace(_answer)) await AnswerAsync(_answer);
+    }
+
+    private async Task AnswerAsync(string answer)
+    {
+        if (_busy || _result is not null || _question is null) return;
+        _busy = true;
+        var result = await Api.AnswerQuizAsync(_question.Id, answer);
+        _busy = false;
+        if (result.Success) await ShowResultAsync(result.Value!);
+        else Fail(result.Error);
+    }
+
+    private async Task ShowResultAsync(QuizResultDto result)
+    {
+        _result = result;
+        _focusNext = true;
+        StateHasChanged();
+        // Depois de escrever ou falar, ouvir a frase certa fixa-a melhor
+        if (_question!.AudioUrl is null && result.AudioUrl is not null) await PlayAsync(result.AudioUrl, 1);
+    }
+
+    private async Task NextAsync()
+    {
+        if (_index + 1 < _quiz!.Questions.Count) await OpenQuestionAsync(_index + 1);
+        else await FinishAsync();
+    }
+
+    private async Task FinishAsync()
+    {
+        _busy = true;
+        var result = await Api.FinishQuizAsync(_quiz!.Id);
+        _busy = false;
+        if (!result.Success) { Fail(result.Error); return; }
+        _quiz = result.Value;
+        _question = null;
+        await JS.InvokeVoidAsync("scrollTo", 0, 0);
+    }
+
+    private async Task AcceptAsync(QuizQuestionDto question)
+    {
+        _busy = true;
+        var result = await Api.AcceptQuizAnswerAsync(question.Id);
+        if (!result.Success) Fail(result.Error);
+        else if (_question is not null) _result = result.Value;
+        else if (await Api.GetQuizAsync(_quiz!.Id) is { Success: true } updated) _quiz = updated.Value; // a nota mudou
+        _busy = false;
+        _focusNext = _question is not null;
+    }
+
+    /// <summary>Frases erradas que ainda não estão no deck (a mesma pode ter saído em duas perguntas).</summary>
+    private List<Guid> ToDeck => [.. _quiz!.Questions.Where(q => !q.Result!.IsCorrect && !q.InDeck).Select(q => q.PhraseId).Distinct()];
+
+    private async Task AddMistakesAsync()
+    {
+        _busy = true;
+        var result = await Api.AddPhrasesToDeckAsync(CourseId, ToDeck);
+        if (!result.Success) Fail(result.Error);
+        else
+        {
+            CourseUi.ShowAdded(Snackbar, Nav, result.Value!);
+            if (await Api.GetQuizAsync(_quiz!.Id) is { Success: true } updated) _quiz = updated.Value;
+        }
+        _busy = false;
+    }
+
+    private static bool CanAccept(QuizResultDto result, QuizQuestionDto question) =>
+        !result.IsCorrect && result.Answer.Length > 0 && question.Kind != nameof(QuizQuestionKind.Listen);
+
+    // ── Falar ───────────────────────────────────────────────────────────────────
+
+    private async Task StartRecordingAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases");
+            await JS.InvokeVoidAsync("FluentFlow.startRecording");
+        }
+        catch (JSException)
+        {
+            Snackbar.Add(Lang["Courses.Quiz.MicError"], Severity.Warning);
+            return;
+        }
+        _recording = true;
+        _next = null;
+        _seconds = 0;
+        _timer = new CancellationTokenSource();
+        _ = CountAsync(_timer.Token);
+    }
+
+    private async Task CountAsync(CancellationToken ct)
+    {
+        try
+        {
+            while (_seconds < MaxSeconds)
+            {
+                await Task.Delay(1000, ct);
+                _seconds++;
+                await InvokeAsync(StateHasChanged);
+            }
+            await InvokeAsync(StopRecordingAsync);
+        }
+        catch (OperationCanceledException) { /* parou-se à mão */ }
+    }
+
+    private async Task StopRecordingAsync()
+    {
+        if (!_recording) return;
+        _timer?.Cancel();
+        _recording = false;
+        _transcribing = true;
+        StateHasChanged();
+
+        var json = await JS.InvokeAsync<string>("FluentFlow.stopRecording");
+        var recording = System.Text.Json.JsonSerializer.Deserialize<Recording>(json, System.Text.Json.JsonSerializerOptions.Web);
+        var result = await Api.AnswerQuizSpeechAsync(_question!.Id, recording?.Base64 ?? "", recording?.Extension ?? "");
+        _transcribing = false;
+        if (result.Success) await ShowResultAsync(result.Value!);
+        else Fail(result.Error);
+        StateHasChanged();
+    }
+
+    private sealed record Recording(string? Base64, string? Extension);
+
+    // ── Apresentação ────────────────────────────────────────────────────────────
+
+    private string SkillName(string kind) => Lang[$"Courses.Quiz.Skill.{kind}"].Value;
+
+    private string Verdict(QuizResultDto result) =>
+        result.IsAccepted ? Lang["Courses.Quiz.Accepted"].Value
+        : !result.IsCorrect ? Lang[result.Answer.Length == 0 ? "Courses.Quiz.Skipped" : "Courses.Quiz.Wrong"].Value
+        : _question!.Kind != nameof(QuizQuestionKind.Speak) && result.AnswerWords.Any(w => w.Status == "Typo") && result.AnswerWords.All(w => w.Status != "Wrong") ? Lang["Courses.Quiz.Typo"].Value
+        : Lang["Courses.Quiz.Correct"].Value;
+
+    private string OptionCss(string option) =>
+        _result is null ? "" : option == _result.Translation ? "option--right" : option == _result.Answer ? "option--wrong" : "option--other";
+
+    /// <summary>Numa resposta escrita certa por outra via (outra frase com a mesma tradução), assinalar "erros" confundiria.</summary>
+    private RenderFragment AnswerView(QuizResultDto result) =>
+        result.AnswerWords.Count == 0 || (result.IsCorrect && result.AnswerWords.Any(w => w.Status == "Wrong"))
+            ? @<span>@result.Answer</span>
+            : @<GradedText Words="result.AnswerWords" />;
+
+    private async Task PlayAsync(string? url, double rate)
+    {
+        if (url is null) return;
+        await JS.InvokeVoidAsync("FluentFlow.coursePlayPhrases", new[] { new { id = Guid.Empty, url = Api.GetMediaUrl(url) } }, rate);
+    }
+
+    private void Fail(string error) => Snackbar.Add(LocalizationHelper.TranslateApiError(error), Severity.Error);
+
+    public async ValueTask DisposeAsync()
+    {
+        _timer?.Cancel();
+        try
+        {
+            await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases");
+            // Sair a meio de uma gravação deixava o microfone ligado
+            if (_recording) await JS.InvokeAsync<string>("FluentFlow.stopRecording");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException) { /* a página já fechou */ }
+    }
+}

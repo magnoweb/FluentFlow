@@ -38,6 +38,7 @@ class _HomePageState extends ConsumerState<HomePage> {
 
   Future<void> _checkConnectivity() async {
     final r = await Connectivity().checkConnectivity();
+    if (!mounted) return;
     setState(() => _isOnline = r.any((c) => c != ConnectivityResult.none));
   }
 
@@ -99,14 +100,15 @@ class _HomePageState extends ConsumerState<HomePage> {
                   child: ListTile(
                     leading: const Icon(Icons.history),
                     title: Text(l10n.navSessions),
-                    onTap: () => context.go('/sessions'),
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
                   ),
                 ),
                 PopupMenuItem(
-                  value: 'podcasts',
+                  value: 'downloads',
                   child: ListTile(
-                    leading: const Icon(Icons.podcasts),
-                    title: Text(l10n.navPodcasts),
+                    leading: const Icon(Icons.download_outlined),
+                    title: Text(l10n.navDownloads),
                     contentPadding: EdgeInsets.zero,
                     dense: true,
                   ),
@@ -158,8 +160,10 @@ class _HomePageState extends ConsumerState<HomePage> {
     switch (value) {
       case 'profile':
         _showProfileSheet(ctx, auth);
-      case 'podcasts':
-        ctx.push('/podcasts');
+      case 'sessions':
+        ctx.push('/sessions');
+      case 'downloads':
+        ctx.push('/downloads');
       case 'about':
         _showAbout(ctx);
       case 'logout':
@@ -182,12 +186,13 @@ class _HomePageState extends ConsumerState<HomePage> {
   // ── Sobre ──────────────────────────────────────────────────────────────────
   Future<void> _showAbout(BuildContext ctx) async {
     final info = await PackageInfo.fromPlatform();
-    final l10n = AppLocalizations.of(ctx)!;
     if (!ctx.mounted) return;
+    final l10n = AppLocalizations.of(ctx)!;
 
     showDialog(
       context: ctx,
-      builder: (_) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
+        scrollable: true,
         title: Row(
           children: [
             Container(
@@ -221,7 +226,12 @@ class _HomePageState extends ConsumerState<HomePage> {
             ),
             const SizedBox(height: 12),
             Text(l10n.aboutDescription),
-            const SizedBox(height: 12),
+            const SizedBox(height: 16),
+            _AboutItem(Icons.school_outlined, l10n.navCourses, l10n.aboutCourses),
+            _AboutItem(Icons.style_outlined, l10n.navDecksShort, l10n.aboutDecks),
+            _AboutItem(Icons.podcasts, l10n.navPodcasts, l10n.aboutPodcasts),
+            _AboutItem(Icons.download_outlined, l10n.aboutOfflineTitle, l10n.aboutOffline),
+            const SizedBox(height: 4),
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
@@ -236,7 +246,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      l10n.aboutWebNote,
+                      l10n.aboutWebOnly,
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),
@@ -247,7 +257,8 @@ class _HomePageState extends ConsumerState<HomePage> {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx),
+            // O da janela: o da página é o da aba, e fechava a Home
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.commonClose),
           ),
         ],
@@ -292,6 +303,34 @@ class _HomePageState extends ConsumerState<HomePage> {
 
         const SizedBox(height: 16),
 
+        // ── Cursos ────────────────────────────────────────────────────────
+        Card(
+          margin: EdgeInsets.zero,
+          child: ListTile(
+            leading: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFF594AE2).withOpacity(0.1),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.school_outlined, color: Color(0xFF594AE2)),
+            ),
+            title: Text(
+              l10n.navCourses,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              l10n.courseHomeSubtitle,
+              style: const TextStyle(fontSize: 12),
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.go('/courses'),
+          ),
+        ),
+
+        const SizedBox(height: 12),
+
         // ── Podcasts ──────────────────────────────────────────────────────
         Card(
           margin: EdgeInsets.zero,
@@ -314,7 +353,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               style: const TextStyle(fontSize: 12),
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/podcasts'),
+            onTap: () => context.go('/podcasts'),
           ),
         ),
 
@@ -356,7 +395,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             return _DeckCard(
               deck: deck,
               dashboard: dash,
-              onStudy: () => context.go('/study/${deck.id}/plan'),
+              onStudy: () => context.push('/study/${deck.id}/plan'),
               onDetail: () => context.go('/decks/${deck.id}'),
             );
           }),
@@ -814,4 +853,34 @@ class _DeckCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Uma área da app na janela "Sobre".
+class _AboutItem extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String text;
+
+  const _AboutItem(this.icon, this.title, this.text);
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 20, color: const Color(0xFF594AE2)),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              Text(text, style: const TextStyle(fontSize: 13)),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
 }

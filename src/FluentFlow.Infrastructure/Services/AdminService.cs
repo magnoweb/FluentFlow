@@ -2,6 +2,7 @@
 using FluentFlow.Core.DTOs;
 using FluentFlow.Core.Interfaces;
 using FluentFlow.Infrastructure.Data;
+using FluentFlow.Infrastructure.Services.Courses;
 using Microsoft.EntityFrameworkCore;
 
 namespace FluentFlow.Infrastructure.Services;
@@ -64,7 +65,8 @@ public class AdminService(FluentFlowDbContext db) : IAdminService
             d.CreatedAt,
             d.Cards.Select(c => new AdminCardDto(
                 c.Id, c.Front, c.Back, c.Pronunciation,
-                c.AudioPath, c.CefrLevel?.ToString()
+                CourseCardAudio.IsPrivate(c.AudioPath) ? null : c.AudioPath, // o áudio dos cursos é só do dono
+                c.CefrLevel?.ToString()
             )).ToList()
         )).ToList();
 

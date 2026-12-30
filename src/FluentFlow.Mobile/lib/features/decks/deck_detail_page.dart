@@ -1,5 +1,4 @@
 import 'package:audioplayers/audioplayers.dart';
-import 'package:drift/drift.dart' show Value;
 import 'package:fluentflow/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,10 +6,12 @@ import 'package:go_router/go_router.dart';
 import '../../core/constants/api_constants.dart';
 import '../../data/local/database.dart';
 import '../../data/remote/api_client.dart';
+import '../../domain/sync/sync_service.dart';
 import '../../shared/widgets/cefr_badge.dart';
 import '../../shared/widgets/ff_app_bar.dart';
 import '../../shared/widgets/ff_loading.dart';
 import '../auth/auth_provider.dart';
+import '../courses/course_downloads.dart';
 import 'deck_provider.dart';
 
 class DeckDetailPage extends ConsumerStatefulWidget {
@@ -48,43 +49,8 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
       final data = await api.getCards(widget.deckId, pageSize: 500);
       final items = (data['items'] as List? ?? []).cast<Map<String, dynamic>>();
 
-      // Persistir localmente — PRESERVAR updatedAt da API
-      // Não sobrescrever com DateTime.now() para não corromper o tracking de
-      // "estudado hoje" que depende do updatedAt
-      final db = ref.read(databaseProvider);
-      await db.cardDao.upsertAllPreservingLocal(
-        items.map((c) {
-          DateTime? parseDate(dynamic v) =>
-              v == null ? null : DateTime.tryParse(v as String)?.toUtc();
-
-          // updatedAt vem da API em UTC — usar directamente
-          final apiUpdatedAt =
-              parseDate(c['updatedAt']) ?? DateTime.now().toUtc();
-
-          return CardTableCompanion(
-            id: Value(c['id'] as String),
-            deckId: Value(c['deckId'] as String),
-            front: Value(c['front'] as String),
-            back: Value(c['back'] as String),
-            pronunciation: Value(c['pronunciation'] as String?),
-            audioPath: Value(c['audioPath'] as String?),
-            listeningRepetitions: Value(c['listeningRepetitions'] as int? ?? 0),
-            listeningEaseFactor: Value(
-              (c['listeningEaseFactor'] as num?)?.toDouble() ?? 2.5,
-            ),
-            listeningInterval: Value(c['listeningInterval'] as int? ?? 0),
-            listeningNextReview: Value(parseDate(c['listeningNextReview'])),
-            speakingRepetitions: Value(c['speakingRepetitions'] as int? ?? 0),
-            speakingEaseFactor: Value(
-              (c['speakingEaseFactor'] as num?)?.toDouble() ?? 2.5,
-            ),
-            speakingInterval: Value(c['speakingInterval'] as int? ?? 0),
-            speakingNextReview: Value(parseDate(c['speakingNextReview'])),
-            isActive: const Value(true),
-            updatedAt: Value(apiUpdatedAt), // ← da API, não DateTime.now()
-          );
-        }).toList(),
-      );
+      final sync = ref.read(syncServiceProvider);
+      await ref.read(databaseProvider).cardDao.upsertAll([for (final c in items) sync.cardFromJson(c)]);
 
       setState(() {
         _cards = items;
@@ -123,8 +89,11 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
     }
     setState(() => _playingId = cardId);
     try {
-      final url = '${ApiConstants.baseUrl}/uploads/$audioPath';
-      await _player.play(UrlSource(url));
+      final file = await ref.read(courseDownloaderProvider).find(audioPath);
+      if (!mounted || _playingId != cardId) return;
+      await _player.play(
+        file != null ? DeviceFileSource(file.path) : UrlSource('${ApiConstants.baseUrl}/uploads/$audioPath'),
+      );
       _player.onPlayerComplete.listen((_) {
         if (mounted) setState(() => _playingId = null);
       });
@@ -200,7 +169,7 @@ class _DeckDetailPageState extends ConsumerState<DeckDetailPage> {
                             icon: const Icon(Icons.school),
                             label: Text(l10n.commonStudy),
                             onPressed: () =>
-                                context.go('/study/${widget.deckId}/plan'),
+                                context.push('/study/${widget.deckId}/plan'),
                           ),
                         ),
 

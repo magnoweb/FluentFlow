@@ -1,0 +1,7 @@
+bin/
+obj/
+# Conteúdo do curso: nunca vai para o git
+Input/
+Output/
+Cache/
+importer.Development.json

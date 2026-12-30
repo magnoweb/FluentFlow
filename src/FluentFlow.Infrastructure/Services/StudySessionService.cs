@@ -132,17 +132,10 @@ public class StudySessionService(FluentFlowDbContext db, IReviewService reviewSe
 
     foreach (var mode in new[] { StudyMode.Listening, StudyMode.Speaking })
     {
-        var studiedTodayModeIds = await db.StudyReviews
-            .Where(r => r.Session.DeckId == deckId
-                     && r.Session.UserId  == userId
-                     && r.Mode == mode
-                     && r.ReviewedAt >= today)
-            .Select(r => r.CardId)
-            .Distinct()
-            .ToListAsync();
+        var studiedTodayInMode = await StudySchedulerService.GetStudiedTodayAsync(db, deckId, userId, mode, today);
 
         var (overdue, dueCapped, newCardsForMode) = StudySchedulerService.GetAvailableCards(
-            cards, studiedTodayModeIds, deck, mode, today, tomorrow);
+            cards, studiedTodayInMode, deck, mode, today, tomorrow);
 
         foreach (var c in overdue) dueIds.Add(c.Id);
         foreach (var c in dueCapped) dueIds.Add(c.Id);

@@ -9,6 +9,8 @@ using FluentFlow.Infrastructure.Identity;
 using FluentFlow.Infrastructure.Services;
 using FluentFlow.Infrastructure.Services.Tools;
 using FluentFlow.Infrastructure.Services.Podcasts;
+using FluentFlow.Infrastructure.Services.Media;
+using FluentFlow.Infrastructure.Services.Courses;
 using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -233,12 +235,24 @@ builder.Services.AddSingleton<IPhoneticService, PhoneticService>();
 // ── Podcasts (por utilizador; áudios no storage, servidos em /uploads) ────────
 builder.Services.AddScoped<IPodcastService, PodcastService>();
 
+// ── Cursos (por utilizador; ficheiros em App_Data/Courses, servidos em /media) ─
+builder.Services.AddScoped<ICourseService, CourseService>();
+builder.Services.AddScoped<ICourseImportService, CourseImportService>();
+builder.Services.AddScoped<IQuizService, QuizService>();
+builder.Services.AddScoped<ICourseCardService, CourseCardService>();
+builder.Services.AddScoped<IDrillService, DrillService>();
+
 // ── FluentValidation ──────────────────────────────────────────────────────────
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateDeckValidator>();
 
 // ── Storage ───────────────────────────────────────────────────────────────────
 builder.Services.AddScoped<IStorageService, LocalStorageService>();
+
+// ── Mídia privada dos cursos (App_Data/Courses, servida em /media com link assinado) ──
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IMediaUrlSigner, MediaUrlSigner>();
+builder.Services.AddSingleton<IMediaFileResolver, MediaFileResolver>();
 
 // ── Speech-to-Text (Whisper — singleton: modelo carregado uma vez) ────────────
 builder.Services.AddSingleton<ISpeechToTextService, WhisperSpeechToTextService>();

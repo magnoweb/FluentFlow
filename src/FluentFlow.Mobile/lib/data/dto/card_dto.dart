@@ -13,6 +13,7 @@ class CardDto {
   final int speakingRepetitions;
   final int speakingInterval;
   final DateTime? speakingNextReview;
+  final DateTime? createdAt;
 
   CardDto.fromJson(Map<String, dynamic> j)
     : id = j['id'] as String,
@@ -32,5 +33,6 @@ class CardDto {
       speakingInterval = j['speakingInterval'] as int? ?? 0,
       speakingNextReview = j['speakingNextReview'] != null
           ? DateTime.parse(j['speakingNextReview'] as String)
-          : null;
+          : null,
+      createdAt = DateTime.tryParse(j['createdAt'] as String? ?? '');
 }

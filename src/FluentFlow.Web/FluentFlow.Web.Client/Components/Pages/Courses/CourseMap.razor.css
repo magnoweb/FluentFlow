@@ -1,0 +1,28 @@
+.course-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 16px; }
+.course-hero {
+    display: flex; flex-wrap: wrap; border-radius: 8px; overflow: hidden;
+    color: var(--mud-palette-primary-text); background: var(--mud-palette-primary);
+}
+.course-hero__main { flex: 3 1 320px; padding: 24px; }
+.course-hero__side { flex: 1 1 220px; padding: 24px; background: rgba(0, 0, 0, .22); }
+.course-hero__meta { font-size: .9rem; }
+.course-hero__title { font-size: 1.5rem; font-weight: 500; line-height: 1.3; margin: 6px 0 18px; }
+.course-hero__count { font-size: 1.75rem; font-weight: 500; margin: 4px 0 12px; }
+.course-hero__bar { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .3); overflow: hidden; }
+.course-hero__bar span { display: block; height: 100%; background: #fff; }
+.course-hero ::deep .course-hero__button { background: #fff; color: var(--mud-palette-primary); }
+.course-hero ::deep .course-hero__button:hover { background: #f1effc; }
+
+.unit-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+@media (max-width: 600px) { .unit-grid { grid-template-columns: 1fr 1fr; } }
+.unit-card {
+    display: flex; flex-direction: column; min-height: 132px; padding: 14px; border-radius: 8px;
+    color: inherit; text-decoration: none; background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default); transition: border-color .15s ease;
+}
+.unit-card:hover, .unit-card:focus-visible { border-color: var(--mud-palette-primary); }
+.unit-card--current { border-color: var(--mud-palette-primary); box-shadow: inset 0 0 0 1px var(--mud-palette-primary); }
+.unit-card__top { display: flex; justify-content: space-between; align-items: center; min-height: 32px; }
+.unit-card__number { font-size: 1.5rem; font-weight: 500; }
+.unit-card__title { flex: 1; margin: 6px 0 10px; line-height: 1.35; }
+.unit-card__meta { font-size: .85rem; color: var(--mud-palette-text-secondary); }

@@ -1,0 +1,177 @@
+@page "/courses/{CourseId:guid}/units/{Number:int}/review"
+@inject ApiClient Api
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>FluentFlow - @Lang["Courses.Review.Title"]</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="@CourseUi.UnitUrl(CourseId, Number)">
+            @Lang["Courses.Unit", Number]
+        </MudButton>
+        <MudText Typo="Typo.h4">@Lang["Courses.Review.Title"]</MudText>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-4">@Lang["Courses.Review.Subtitle"]</MudText>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else if (_items is null)
+        {
+            <LoadingSpinner />
+        }
+        else if (_items.Count == 0)
+        {
+            <MudAlert Severity="Severity.Success">@Lang["Courses.Review.Empty"]</MudAlert>
+        }
+        else
+        {
+            <div class="review-bar">
+                <MudText>@Lang["Courses.Review.Remaining", _items.Count, _total]</MudText>
+                <MudProgressLinear Class="review-bar__progress" Rounded Size="Size.Medium" Color="Color.Primary" Value="@CourseUi.Percent(_total - _items.Count, _total)" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="@(_busy || !_items.Any(i => i.CanApprove))" OnClick="ApproveAllAsync">@Lang["Courses.Review.ApproveAll"]</MudButton>
+            </div>
+
+            @foreach (var lesson in _items.GroupBy(i => i.LessonTitle))
+            {
+                <MudText Typo="Typo.h6" Class="mt-6 mb-2">@lesson.Key</MudText>
+                @foreach (var item in lesson)
+                {
+                    <div @key="item" class="review">
+                        <div class="review__english">
+                            @foreach (var phrase in item.Phrases)
+                            {
+                                <div class="review__line">
+                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.VolumeUp" Color="Color.Primary" Disabled="@(phrase.AudioUrl is null)"
+                                                   aria-label="@($"{Lang["Courses.Lesson.Listen"].Value}: {phrase.Text}")" OnClick="@(() => PlayAsync(phrase))" />
+                                    <MudTextField T="string" @bind-Value="phrase.Text" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Immediate
+                                                  UserAttributes="@LabelOf("Courses.Lesson.English")" />
+                                </div>
+                            }
+                        </div>
+                        <div class="review__translation">
+                            <MudTextField T="string" @bind-Value="item.Translation" Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="1000" Immediate
+                                          Placeholder="@Lang["Courses.Review.WriteTranslation"]" UserAttributes="@LabelOf("Courses.Lesson.Translation")"
+                                          OnKeyDown="@(e => e.Key == "Enter" ? ApproveAsync(item) : Task.CompletedTask)" />
+                        </div>
+                        <MudButton Class="mt-1" Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || !item.CanApprove)" OnClick="@(() => ApproveAsync(item))">
+                            @Lang["Courses.Review.Approve"]
+                        </MudButton>
+                    </div>
+                }
+            }
+        }
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+    [Parameter] public int Number { get; set; }
+
+    // As variações da mesma frase ("We're busy" / "We are busy") revêem-se juntas: a tradução é a mesma
+    private sealed class ReviewItem
+    {
+        public required string LessonTitle { get; init; }
+        public required List<ReviewPhrase> Phrases { get; init; }
+        public string? Translation { get; set; }
+        public bool CanApprove => !string.IsNullOrWhiteSpace(Translation) && Phrases.All(p => !string.IsNullOrWhiteSpace(p.Text));
+    }
+
+    private sealed class ReviewPhrase
+    {
+        public required Guid Id { get; init; }
+        public required string Text { get; set; }
+        public string? AudioUrl { get; init; }
+    }
+
+    private List<ReviewItem>? _items;
+    private int _total;
+    private bool _busy;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var map = await Api.GetCourseMapAsync(CourseId);
+        if (!map.Success)
+        {
+            _error = LocalizationHelper.TranslateApiError(map.Error);
+            return;
+        }
+
+        var items = new List<ReviewItem>();
+        var lessons = map.Value!.Units.FirstOrDefault(u => u.Number == Number)?.Lessons ?? [];
+        foreach (var summary in lessons.Where(l => l.PhrasesToReview > 0))
+        {
+            var lesson = await Api.GetLessonAsync(summary.Id);
+            if (!lesson.Success)
+            {
+                _error = LocalizationHelper.TranslateApiError(lesson.Error);
+                return;
+            }
+            items.AddRange(lesson.Value!.Phrases.Where(p => p.NeedsReview)
+                .GroupBy(p => p.GroupKey ?? p.Id.ToString())
+                .Select(g => new ReviewItem
+                {
+                    LessonTitle = summary.Title,
+                    Translation = g.Select(p => p.Translation).FirstOrDefault(t => !string.IsNullOrEmpty(t)),
+                    Phrases = [.. g.Select(p => new ReviewPhrase { Id = p.Id, Text = p.Text, AudioUrl = p.AudioUrl })]
+                }));
+        }
+        _items = items;
+        _total = items.Count;
+    }
+
+    private async Task ApproveAsync(ReviewItem item)
+    {
+        if (_busy || !item.CanApprove) return;
+        _busy = true;
+        await SaveAsync(item);
+        _busy = false;
+    }
+
+    private async Task ApproveAllAsync()
+    {
+        var ready = _items!.Where(i => i.CanApprove).ToList();
+        var confirmed = await DialogService.ShowMessageBoxAsync(Lang["Courses.Review.ApproveAll"], Lang["Courses.Review.ApproveAllConfirm", ready.Count],
+            yesText: Lang["Courses.Review.Approve"], cancelText: Lang["Common.Cancel"]);
+        if (confirmed != true) return;
+
+        _busy = true;
+        foreach (var item in ready)
+        {
+            if (!await SaveAsync(item)) break; // sem ligação, as restantes falhariam também
+            StateHasChanged();
+        }
+        _busy = false;
+    }
+
+    private async Task<bool> SaveAsync(ReviewItem item)
+    {
+        foreach (var phrase in item.Phrases)
+        {
+            var result = await Api.UpdateLessonPhraseAsync(phrase.Id, new() { Text = phrase.Text, Translation = item.Translation });
+            if (result.Success) continue;
+            Snackbar.Add(LocalizationHelper.TranslateApiError(result.Error), Severity.Error);
+            return false;
+        }
+        _items!.Remove(item);
+        return true;
+    }
+
+    private async Task PlayAsync(ReviewPhrase phrase) =>
+        await JS.InvokeVoidAsync("FluentFlow.coursePlayPhrases", new[] { new { id = phrase.Id, url = Api.GetMediaUrl(phrase.AudioUrl!) } }, 1.0);
+
+    private Dictionary<string, object?> LabelOf(string key) => new() { ["aria-label"] = Lang[key].Value };
+
+    public async ValueTask DisposeAsync()
+    {
+        try { await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases"); }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException) { /* a página já fechou */ }
+    }
+}
