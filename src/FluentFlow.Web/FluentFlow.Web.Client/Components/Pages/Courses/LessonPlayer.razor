@@ -87,7 +87,7 @@
 
                     @* Escondido por CSS: as notas e os áudios continuam como estavam *@
                     <div id="@PanelId" class="lesson__side">
-                        <MudTabs @key="_lesson.Id" MinimumTabWidth="84px" Elevation="0" Rounded KeepPanelsAlive Color="Color.Transparent" SliderColor="Color.Primary" PanelClass="pt-4">
+                        <MudTabs @key="_lesson.Id" MinimumTabWidth="84px" Elevation="0" Rounded KeepPanelsAlive Color="Color.Transparent" SliderColor="Color.Primary" TabPanelsClass="pt-4">
                             @if (_phrases.Count > 0)
                             {
                                 <MudTabPanel Text="@($"{Lang["Courses.Lesson.Tab.Phrases"].Value} ({_phrases.Count})")">
@@ -195,7 +195,7 @@
                                 </MudTabPanel>
                             }
                             <MudTabPanel Text="@Lang["Courses.Lesson.Tab.Notes"]">
-                                <MudTextField T="string" Value="_notes" ValueChanged="SaveNotesAsync" DebounceInterval="800" Lines="8" AutoGrow MaxLines="24"
+                                <MudTextField T="string" Value="_notes" ValueChanged="SaveNotesAsync" DebounceInterval="800" Lines="8" MaxLines="24"
                                               Variant="Variant.Outlined" MaxLength="4000" Label="@Lang["Courses.Lesson.NotesLabel"]"
                                               HelperText="@(_notesSaved ? Lang["Courses.Lesson.NotesSaved"].Value : Lang["Courses.Lesson.NotesHint"].Value)" />
                             </MudTabPanel>

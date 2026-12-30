@@ -143,7 +143,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
 
     // Confiar em qualquer proxy (hosting compartilhado não tem IP fixo)
-    options.KnownNetworks.Clear();
+    options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
 

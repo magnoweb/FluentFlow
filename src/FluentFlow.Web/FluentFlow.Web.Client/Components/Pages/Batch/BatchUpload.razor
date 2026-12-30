@@ -10,12 +10,12 @@
             @Lang["Batch.InfoText"]
         </MudText>
 
-        <MudFileUpload T="IReadOnlyList<IBrowserFile>" FilesChanged="OnFilesChanged" Accept=".wav,.mp3,.m4a,.ogg,.flac" Multiple>
-            <ActivatorContent>
-                <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload" Color="Color.Primary">
+        <MudFileUpload T="IReadOnlyList<IBrowserFile>" FilesChanged="OnFilesChanged" Accept=".wav,.mp3,.m4a,.ogg,.flac" MaximumFileCount="100">
+            <CustomContent>
+                <MudButton Variant="Variant.Outlined" OnClick="@context.OpenFilePickerAsync" StartIcon="@Icons.Material.Filled.CloudUpload" Color="Color.Primary">
                     @Lang["Batch.SelectFiles"]
                 </MudButton>
-            </ActivatorContent>
+            </CustomContent>
         </MudFileUpload>
 
         @if (_files.Count > 0)

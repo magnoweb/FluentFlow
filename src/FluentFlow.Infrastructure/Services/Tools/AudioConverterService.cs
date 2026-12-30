@@ -13,7 +13,6 @@ public class AudioConverterService : IAudioConverterService, IHostedService
     private readonly string _ffmpegPath;
     private readonly ILogger<AudioConverterService> _logger;
     private bool _ffmpegAvailable;
-    private bool _ready;
     
     private static readonly HashSet<string> NativeFormats = new(StringComparer.OrdinalIgnoreCase) { ".wav", ".mp3", ".aiff", ".aif" };
     private static readonly HashSet<string> FfmpegFormats = new(StringComparer.OrdinalIgnoreCase) { ".m4a", ".ogg", ".flac", ".aac", ".wma", ".opus", ".webm" };
@@ -40,7 +39,6 @@ public class AudioConverterService : IAudioConverterService, IHostedService
                 string.Join(", ", FfmpegFormats), string.Join(", ", NativeFormats));
         }
 
-        _ready = true;
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

@@ -52,7 +52,7 @@ else
             <MudTd DataLabel="@Lang["Cards.Audio"]">
                 @if (context.AudioPath is not null)
                 {
-                    <MudIconButton Icon="@Icons.Material.Filled.PlayCircle" Color="Color.Primary" Size="Size.Small" Title="@Lang["Common.Play"]"
+                    <MudIconButton Icon="@Icons.Material.Filled.PlayCircle" Color="Color.Primary" Size="Size.Small" title="@Lang["Common.Play"]"
                                    OnClick="() => PlayAudioAsync(context.AudioPath)" />
                 }
                 else
@@ -111,10 +111,10 @@ else
                         @Lang["Cards.AudioCurrent"]
                     </MudText>
 
-                    <MudIconButton Icon="@Icons.Material.Filled.PlayCircle" Color="Color.Primary" Size="Size.Small" Title="@Lang["Common.Play"]"
+                    <MudIconButton Icon="@Icons.Material.Filled.PlayCircle" Color="Color.Primary" Size="Size.Small" title="@Lang["Common.Play"]"
                                    OnClick="() => PlayAudioAsync(_editingCard.AudioPath)" />
 
-                    <MudIconButton Icon="@Icons.Material.Filled.DeleteForever" Color="Color.Error" Size="Size.Small" Title="@Lang["Cards.AudioRemove"]"
+                    <MudIconButton Icon="@Icons.Material.Filled.DeleteForever" Color="Color.Error" Size="Size.Small" title="@Lang["Cards.AudioRemove"]"
                                    OnClick="() => _removeAudio = true" />
                 </MudStack>
             </MudPaper>
@@ -139,11 +139,11 @@ else
             @if (_audioFile is null)
             {
                 <MudFileUpload T="IBrowserFile" FilesChanged="OnAudioFileChanged" Accept=".wav,.mp3,.m4a,.ogg,.flac">
-                    <ActivatorContent>
-                        <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.CloudUpload" Color="Color.Primary" HtmlTag="label">
+                    <CustomContent>
+                        <MudButton Variant="Variant.Outlined" OnClick="@context.OpenFilePickerAsync" StartIcon="@Icons.Material.Filled.CloudUpload" Color="Color.Primary">
                             @Lang["Cards.AudioSelect"]
                         </MudButton>
-                    </ActivatorContent>
+                    </CustomContent>
                 </MudFileUpload>
 
                 <MudText Typo="Typo.caption" Color="Color.Secondary" Class="mt-1">
@@ -162,7 +162,7 @@ else
                                 @($"{_audioFile.Size / 1024:N0} KB")
                             </MudText>
                         </MudStack>
-                        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _audioFile = null" Title="@Lang["Cards.RemoveSelection"]" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Close" Size="Size.Small" OnClick="() => _audioFile = null" title="@Lang["Cards.RemoveSelection"]" />
                     </MudStack>
                 </MudPaper>
             }

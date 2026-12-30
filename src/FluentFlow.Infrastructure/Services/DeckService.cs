@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace FluentFlow.Infrastructure.Services;
 
-public class DeckService(FluentFlowDbContext db, ILogger<DeckService> logger) : IDeckService
+public class DeckService(FluentFlowDbContext db) : IDeckService
 {
     public async Task<PagedResult<DeckDto>> GetAllAsync(Guid userId, int page, int pageSize)
     {

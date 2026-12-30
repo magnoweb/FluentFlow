@@ -55,8 +55,8 @@
 </MudContainer>
 
 @code {
-    private string _email;
-    private string _password;
+    private string _email = "";
+    private string _password = "";
     private string? _error;
     private bool _loading;
 
@@ -79,7 +79,7 @@
         var (success, error) = await AuthService.LoginAsync(new LoginDto(_email, _password));
 
         if (success)
-            Nav.NavigateTo(ReturnUrl ?? "/decks");
+            Nav.NavigateTo(ReturnUrl ?? "/");
         else
             _error = error;
 

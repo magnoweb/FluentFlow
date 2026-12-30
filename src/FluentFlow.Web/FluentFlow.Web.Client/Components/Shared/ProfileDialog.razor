@@ -33,11 +33,11 @@
 
                 <MudStack Row Spacing="1" Class="mt-2">
                     <MudFileUpload T="IBrowserFile" FilesChanged="OnAvatarFileChanged" Accept=".jpg,.jpeg,.png,.webp">
-                        <ActivatorContent>
-                            <MudButton Variant="Variant.Outlined" Size="Size.Small" StartIcon="@Icons.Material.Filled.Upload" HtmlTag="label">
+                        <CustomContent>
+                            <MudButton Variant="Variant.Outlined" OnClick="@context.OpenFilePickerAsync" Size="Size.Small" StartIcon="@Icons.Material.Filled.Upload">
                                 Upload
                             </MudButton>
-                        </ActivatorContent>
+                        </CustomContent>
                     </MudFileUpload>
 
                     @if (!string.IsNullOrEmpty(_avatarPreview))
