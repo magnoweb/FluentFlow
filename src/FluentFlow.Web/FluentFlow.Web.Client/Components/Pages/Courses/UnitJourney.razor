@@ -1,0 +1,144 @@
+@page "/courses/{CourseId:guid}/units/{Number:int}"
+@inject ApiClient Api
+
+<PageTitle>FluentFlow - @(_unit is null ? Lang["Courses.Title"].Value : $"{Lang["Courses.Unit", _unit.Number].Value}: {_unit.Title}")</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="@($"/courses/{CourseId}")">
+            @(_map?.Title ?? Lang["Courses.Title"].Value)
+        </MudButton>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else if (_unit is null)
+        {
+            <LoadingSpinner />
+        }
+        else
+        {
+            <div class="unit-head">
+                <div class="unit-head__text">
+                    <MudText Class="mud-text-secondary" Typo="Typo.overline">@Lang["Courses.Unit", _unit.Number]</MudText>
+                    <MudText Typo="Typo.h4">@_unit.Title</MudText>
+                    <MudText Class="mud-text-secondary" Typo="Typo.body2">@Lang["Courses.Progress", _unit.CompletedLessons, _unit.TotalLessons]</MudText>
+                </div>
+                @if (_toReview > 0)
+                {
+                    <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.RateReview"
+                               Href="@($"{CourseUi.UnitUrl(CourseId, Number)}/review")">
+                        @Lang["Courses.ReviewPhrases", _toReview]
+                    </MudButton>
+                }
+            </div>
+
+            @foreach (var day in _unit.Lessons.GroupBy(l => l.Day).OrderBy(g => g.Key))
+            {
+                var dayDone = day.All(l => l.IsCompleted);
+                <section class="day">
+                    <div class="day__label @(dayDone ? "day__label--done" : "")">
+                        @Lang["Courses.Day", day.Key]
+                        @if (dayDone)
+                        {
+                            <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" Title="@Lang["Courses.Status.Done"]" />
+                        }
+                    </div>
+                    <div class="day__lessons">
+                        @foreach (var lesson in day)
+                        {
+                            <a href="@CourseUi.LessonUrl(lesson.Id)" class="lesson-row @(lesson.Id == _map!.ContinueLessonId ? "lesson-row--current" : "")">
+                                <MudIcon Icon="@CourseUi.TypeIcon(lesson.Type)" Color="Color.Primary" />
+                                <div class="lesson-row__body">
+                                    <div class="lesson-row__type">@Lang[CourseUi.TypeKey(lesson.Type)]</div>
+                                    <div class="lesson-row__title">@lesson.Title</div>
+                                    <div class="lesson-row__meta">
+                                        @if (lesson.DurationMs > 0)
+                                        {
+                                            <span>@CourseUi.FormatTime(lesson.DurationMs)</span>
+                                        }
+                                        @if (lesson.PhraseCount > 0)
+                                        {
+                                            <span>@Lang["Courses.PhraseCount", lesson.PhraseCount]</span>
+                                        }
+                                    </div>
+                                    @if (!lesson.IsCompleted && lesson.PositionMs > 0 && lesson.DurationMs > 0)
+                                    {
+                                        <MudProgressLinear Class="mt-2" Size="Size.Small" Color="Color.Primary" Value="@CourseUi.Percent(lesson.PositionMs, lesson.DurationMs)" />
+                                    }
+                                </div>
+                                @if (lesson.IsCompleted)
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Title="@Lang["Courses.Status.Done"]" />
+                                }
+                                else
+                                {
+                                    <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Default" />
+                                }
+                            </a>
+                        }
+                    </div>
+                </section>
+            }
+
+            <!-- Treino e quiz -->
+            <section class="day">
+                <div class="day__label">@Lang["Courses.Quiz.Label"]</div>
+                <div class="day__lessons">
+                    <a href="@($"{CourseUi.UnitUrl(CourseId, Number)}/drill")" class="lesson-row">
+                        <MudIcon Icon="@Icons.Material.Filled.Timer" Color="Color.Primary" />
+                        <div class="lesson-row__body">
+                            <div class="lesson-row__title">@Lang["Courses.Type.Drill"]</div>
+                            <div class="lesson-row__meta">@Lang["Courses.Drill.Short"]</div>
+                        </div>
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Color="Color.Default" />
+                    </a>
+                    <a href="@($"{CourseUi.UnitUrl(CourseId, Number)}/quiz")" class="lesson-row">
+                        <MudIcon Icon="@Icons.Material.Filled.Quiz" Color="Color.Primary" />
+                        <div class="lesson-row__body">
+                            <div class="lesson-row__title">@Lang["Courses.Quiz.Title"]</div>
+                            <div class="lesson-row__meta">
+                                @(_unit.BestQuizScore is { } score ? Lang["Courses.Quiz.Best", score] : Lang["Courses.Quiz.NotDone"])
+                            </div>
+                        </div>
+                        <MudIcon Icon="@(_unit.BestQuizScore >= CourseUi.QuizPass ? Icons.Material.Filled.CheckCircle : Icons.Material.Filled.ChevronRight)"
+                                 Color="@(_unit.BestQuizScore >= CourseUi.QuizPass ? Color.Success : Color.Default)" />
+                    </a>
+                </div>
+            </section>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+    [Parameter] public int Number { get; set; }
+
+    private CourseMapDto? _map;
+    private CourseUnitDto? _unit;
+    private int _toReview;
+    private string? _error;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_map?.Id == CourseId && _unit?.Number == Number) return;
+        _unit = null;
+        _error = null;
+
+        var result = await Api.GetCourseMapAsync(CourseId);
+        if (!result.Success)
+        {
+            _error = LocalizationHelper.TranslateApiError(result.Error);
+            return;
+        }
+
+        _map = result.Value!;
+        _unit = _map.Units.FirstOrDefault(u => u.Number == Number);
+        _toReview = _unit?.Lessons.Sum(l => l.PhrasesToReview) ?? 0;
+        if (_unit is null) _error = Lang["Courses.UnitNotFound"].Value;
+    }
+}

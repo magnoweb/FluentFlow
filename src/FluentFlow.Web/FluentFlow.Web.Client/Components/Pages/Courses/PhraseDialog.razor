@@ -1,0 +1,43 @@
+@inject ApiClient Api
+
+<MudDialog>
+    <DialogContent>
+        <MudStack Spacing="4">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense>@_error</MudAlert>
+            }
+            <MudTextField @bind-Value="_text" Label="@Lang["Courses.Lesson.English"]" Variant="Variant.Outlined" MaxLength="1000" AutoGrow Lines="2" Immediate AutoFocus />
+            <MudTextField @bind-Value="_translation" Label="@Lang["Courses.Lesson.Translation"]" Variant="Variant.Outlined" MaxLength="1000" AutoGrow Lines="2" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">@Lang["Common.Cancel"]</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" Disabled="@(_saving || string.IsNullOrWhiteSpace(_text))" OnClick="SaveAsync">@Lang["Common.Save"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = default!;
+    [Parameter] public LessonPhraseDto Phrase { get; set; } = default!;
+
+    private string _text = "";
+    private string? _translation;
+    private string? _error;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        _text = Phrase.Text;
+        _translation = Phrase.Translation;
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        var result = await Api.UpdateLessonPhraseAsync(Phrase.Id, new() { Text = _text, Translation = _translation });
+        _saving = false;
+        if (result.Success) Dialog.Close(DialogResult.Ok(result.Value));
+        else _error = LocalizationHelper.TranslateApiError(result.Error);
+    }
+}

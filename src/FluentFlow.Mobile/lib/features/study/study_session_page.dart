@@ -1,4 +1,5 @@
-﻿import 'dart:convert';
+﻿import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:drift/drift.dart' hide Column, Row, Table;
@@ -18,6 +19,9 @@ import '../../core/utils/text_similarity.dart';
 import '../../domain/sync/sync_service.dart';
 import '../../shared/widgets/icon_mini_waveform.dart';
 import '../auth/auth_provider.dart' hide databaseProvider;
+import '../courses/course_downloads.dart';
+import '../decks/deck_provider.dart';
+import '../home/home_provider.dart';
 
 class StudySessionPage extends ConsumerStatefulWidget {
   final String sessionId;
@@ -79,6 +83,9 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
   int get _reviewedCount => _currentIndex;
   double get _progress => _cards.isEmpty ? 0 : _currentIndex / _cards.length;
 
+  bool get _isLocalSession => SyncService.isLocalSession(widget.sessionId);
+  StreamSubscription<List<ConnectivityResult>>? _connectivity;
+
   bool get _useNativeSpeech => !_isOnline && _speechAvailable;
 
   @override
@@ -99,6 +106,7 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
 
   @override
   void dispose() {
+    _connectivity?.cancel();
     _player.dispose();
     _recorder.dispose();
     _speechToText.stop();
@@ -108,10 +116,11 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
   // ── Conectividade ──────────────────────────────────────────────────────────
   Future<void> _checkConnectivity() async {
     final result = await Connectivity().checkConnectivity();
+    if (!mounted) return;
     setState(() =>
     _isOnline = result.any((c) => c != ConnectivityResult.none));
 
-    Connectivity().onConnectivityChanged.listen((results) {
+    _connectivity = Connectivity().onConnectivityChanged.listen((results) {
       final online = results.any((c) => c != ConnectivityResult.none);
       if (!_isOnline && online) {
         ref.read(syncServiceProvider).syncPendingOperations();
@@ -266,7 +275,13 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
 
   Future<void> _startPlayback(String path) async {
     try {
-      await _player.play(UrlSource('${ApiConstants.baseUrl}/uploads/$path'));
+      // As frases de uma unidade descarregada tocam sem internet
+      final cycle = _playCycle;
+      final file = await ref.read(courseDownloaderProvider).find(path);
+      if (!mounted || cycle != _playCycle) return;
+      await _player.play(
+        file != null ? DeviceFileSource(file.path) : UrlSource('${ApiConstants.baseUrl}/uploads/$path'),
+      );
       // Em Android a velocidade só é aplicada de forma fiável depois de iniciar
       await _player.setPlaybackRate(_rate);
       if (mounted) setState(() => _isPlaying = true);
@@ -474,7 +489,7 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
 
     await db.cardDao.applySM2(cardId, widget.mode, score);
 
-    if (_isOnline) {
+    if (_isOnline && !_isLocalSession) {
       try {
         await ref.read(apiClientProvider).submitReview(
           sessionId: widget.sessionId,
@@ -516,9 +531,11 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
         operation: Value('submitReview'),
         payload: Value(jsonEncode({
           'sessionId': widget.sessionId,
+          'deckId': widget.deckId,
+          'mode': widget.mode,
           'cardId': cardId,
           'score': score,
-          'similarityScore': _similarityRatio,
+          'similarityScore': widget.mode == 'Speaking' ? _similarityRatio : null,
           'transcribedText': _transcribedText,
         })),
         createdAt: Value(DateTime.now().toUtc()),
@@ -527,21 +544,34 @@ class _StudySessionPageState extends ConsumerState<StudySessionPage> {
   }
 
   Future<void> _endSession() async {
+    final sync = ref.read(syncServiceProvider);
+    final api = ref.read(apiClientProvider);
+    var reviewed = _reviewedCount;
+    var average = 0.0;
+
     try {
-      if (_isOnline) {
-        final result = await ref.read(apiClientProvider).endSession(widget.sessionId);
-        final reviewed = result['reviewedCards'] as int? ?? _reviewedCount;
-        final average = (result['averageScore'] as num?)?.toDouble() ?? 0;
-        if (mounted) {
-          context.go('/study/summary/${widget.sessionId}?reviewed=$reviewed&average=$average');
-        }
-      } else {
-        if (mounted) {
-          context.go('/study/summary/${widget.sessionId}?reviewed=$_reviewedCount&average=0');
+      // Antes de fechar: depois de fechada, a API já não aceita revisões desta sessão
+      if (_isOnline) await sync.syncPendingOperations();
+
+      if (!_isLocalSession) {
+        if (_isOnline) {
+          final result = await api.endSession(widget.sessionId);
+          reviewed = result['reviewedCards'] as int? ?? reviewed;
+          average = (result['averageScore'] as num?)?.toDouble() ?? 0;
+        } else {
+          await sync.queueEndSession(widget.sessionId);
         }
       }
     } catch (_) {
-      if (mounted) context.go('/decks');
+      if (!_isLocalSession) await sync.queueEndSession(widget.sessionId);
+    }
+
+    if (mounted) {
+      // Os totais mudaram: a Home e os decks voltam a lê-los
+      ref.invalidate(decksProvider);
+      ref.invalidate(dashboardProvider);
+      ref.invalidate(homeSummaryProvider);
+      context.go('/study/summary/${widget.sessionId}?reviewed=$reviewed&average=$average');
     }
   }
 

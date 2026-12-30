@@ -40,7 +40,9 @@ public static class CefrCalculator
         "those","through","time","to","too","turn","two","under","until","up",
         "us","use","very","want","was","way","we","well","were","what","when",
         "where","which","while","who","why","will","with","work","world","would",
-        "year","yes","yet","you","your"
+        "year","yes","yet","you","your",
+        // Saudações e cortesia (A1)
+        "hi","hello","bye","goodbye","please","sorry","thank","thanks"
     };
 
     // ── Estruturas gramaticais complexas ──────────────────────────────────────
@@ -61,6 +63,24 @@ public static class CefrCalculator
         @"in\s+case|on\s+condition\s+that|unless|until|whenever|wherever)\b",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // ── Nível mínimo por estrutura ────────────────────────────────────────────
+    // Estruturas que só se aprendem a partir de certo nível, mesmo em frases curtas
+    // e com palavras simples, onde o score sozinho fica baixo. Do mais alto para o mais baixo.
+    private static readonly (CefrLevel Level, Regex Pattern)[] MinimumLevels =
+    [
+        // Conectores formais e arcaicos
+        (CefrLevel.C2, new Regex(@"\b(notwithstanding|hitherto|inasmuch|thereupon|hereinafter)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled)),
+        (CefrLevel.C1, new Regex(@"\b(consequently|nevertheless|whereby)\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled)),
+        // Present/past perfect continuous: "has been working"
+        (CefrLevel.B1, new Regex(@"(\b(has|have|had)|['’](s|ve|d))\s+(\w+\s+)?been\s+(?!\w*thing\b)\w+ing\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled)),
+        // Pedido educado: "I would like", "I'd like"
+        (CefrLevel.A2, new Regex(@"(\bwould|['’]d)\s+like\b",
+            RegexOptions.IgnoreCase | RegexOptions.Compiled)),
+    ];
+
     // ── Afixos de palavras avançadas ──────────────────────────────────────────
     private static readonly Regex AdvancedAffixPattern = new(
         @"\w+(tion|sion|ment|ness|ity|ance|ence|ous|ious|ful|less|ive|ative|" +
@@ -77,7 +97,7 @@ public static class CefrCalculator
 
         var score = ComputeScore(text.Trim());
 
-        return score switch
+        var level = score switch
         {
             <= 20  => CefrLevel.A1,
             <= 35  => CefrLevel.A2,
@@ -86,6 +106,9 @@ public static class CefrCalculator
             <= 80  => CefrLevel.C1,
             _      => CefrLevel.C2
         };
+
+        var minimum = MinimumLevels.FirstOrDefault(m => m.Pattern.IsMatch(text)).Level;
+        return level > minimum ? level : minimum;
     }
 
     /// <summary>
@@ -115,7 +138,7 @@ public static class CefrCalculator
     {
         var avgLen = words.Average(w => w.Length);
         // Escala: 3 letras (A1) → 9+ letras (C2)
-        return Math.Min(100, (avgLen - 3) / 6.0 * 100);
+        return Math.Clamp((avgLen - 3) / 6.0 * 100, 0, 100);
     }
 
     /// Comprimento da frase em palavras

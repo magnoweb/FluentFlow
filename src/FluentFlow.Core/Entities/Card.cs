@@ -26,6 +26,9 @@ public class Card : BaseEntity
     public bool IsActive { get; set; } = true;
     public CefrLevel? CefrLevel { get; set; }
 
+    /// <summary>Frase do curso que deu origem ao card (null nos cards criados à mão ou por upload).</summary>
+    public Guid? LessonPhraseId { get; set; }
+
     // Navigation
     public Deck Deck { get; set; } = null!;
     public ICollection<StudyReview> Reviews { get; set; } = new List<StudyReview>();

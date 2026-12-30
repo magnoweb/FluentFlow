@@ -1,0 +1,14 @@
+{
+  "Importer": {
+    "CourseFile": "Input/course-config.json",
+    "OutputDirectory": "Output",
+    "CacheDirectory": "Cache",
+    "CorrectionsDirectory": "Input/corrections",
+    "FfmpegDirectory": "../../src/FluentFlow.Api/ffmpeg",
+    "WhisperModel": "../../src/FluentFlow.Api/WhisperModels/ggml-small-q5_1.bin",
+    "MyMemoryEmail": "",
+    "TranslationLanguage": "pt-BR",
+    "ApiBaseUrl": "",
+    "ApiMediaRoot": ""
+  }
+}

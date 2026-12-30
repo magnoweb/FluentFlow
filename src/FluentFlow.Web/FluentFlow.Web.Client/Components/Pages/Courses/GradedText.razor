@@ -1,0 +1,10 @@
+@* Texto com as palavras certas, com gralha e erradas assinaladas (também por sublinhado, não só pela cor) *@
+<span lang="@Language">@foreach (var word in Words)
+{<span class="@Css(word.Status)">@word.Text.TrimEnd()</span>@(word.Text.EndsWith(' ') ? " " : "")}</span>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<GradedWordDto> Words { get; set; } = [];
+    [Parameter] public string Language { get; set; } = "en";
+
+    private static string? Css(string status) => status switch { "Wrong" => "word-wrong", "Typo" => "word-typo", _ => null };
+}

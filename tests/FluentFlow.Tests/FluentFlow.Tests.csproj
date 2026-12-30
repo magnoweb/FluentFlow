@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FluentFlow.Core\FluentFlow.Core.csproj" />
     <ProjectReference Include="..\..\src\FluentFlow.Infrastructure\FluentFlow.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\utils\FluentFlow.CourseImporter\FluentFlow.CourseImporter.csproj" />
   </ItemGroup>
 
 </Project>

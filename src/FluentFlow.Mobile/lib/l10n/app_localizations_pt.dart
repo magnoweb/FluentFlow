@@ -43,10 +43,13 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get navHome => 'Início';
+  String get navHome => 'Home';
 
   @override
   String get navDecks => 'Os meus Decks';
+
+  @override
+  String get navDecksShort => 'Decks';
 
   @override
   String get navSessions => 'Sessões';
@@ -421,7 +424,29 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'O FluentFlow é uma plataforma de estudo com repetição espaçada focada em listening e speaking.';
+      'O FluentFlow é uma plataforma para aprender idiomas, com foco em ouvir e falar.';
+
+  @override
+  String get aboutCourses =>
+      'Aulas em vídeo com frases, áudios, PDF e notas. As frases podem ir para um deck.';
+
+  @override
+  String get aboutDecks =>
+      'Repetição espaçada: cada card volta na altura certa, para ouvir ou para falar.';
+
+  @override
+  String get aboutPodcasts => 'Diálogos do dia-a-dia com o texto sincronizado.';
+
+  @override
+  String get aboutOfflineTitle => 'Sem internet';
+
+  @override
+  String get aboutOffline =>
+      'Estude os decks e as unidades descarregadas. O progresso é enviado quando voltar a haver ligação.';
+
+  @override
+  String get aboutWebOnly =>
+      'Na versão Web pode também criar e editar cards e decks, e fazer os quizzes e o treino rápido dos cursos.';
 
   @override
   String get aboutWebNote =>
@@ -716,4 +741,311 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get podcastsDeleted => 'Episódio eliminado.';
+
+  @override
+  String get navCourses => 'Cursos';
+
+  @override
+  String get courseHomeSubtitle => 'Aulas em vídeo, com frases e áudios';
+
+  @override
+  String get courseEmpty => 'Ainda não tem cursos';
+
+  @override
+  String get courseEmptyHint =>
+      'Os cursos são adicionados com o CourseImporter, uma unidade de cada vez.';
+
+  @override
+  String get courseOffline =>
+      'Sem ligação, e esta página ainda não foi aberta neste telemóvel. Ligue-se à internet e tente de novo.';
+
+  @override
+  String courseProgress(int done, int total) {
+    return '$done de $total aulas';
+  }
+
+  @override
+  String courseContinueAt(String position) {
+    return 'Continuar em $position';
+  }
+
+  @override
+  String get courseStart => 'Começar';
+
+  @override
+  String get courseAllDone => 'Concluiu todas as aulas disponíveis';
+
+  @override
+  String courseWave(int number) {
+    return 'Etapa $number';
+  }
+
+  @override
+  String courseUnit(int number) {
+    return 'Unidade $number';
+  }
+
+  @override
+  String get courseUnitNotFound => 'Unidade não encontrada.';
+
+  @override
+  String courseDay(int number) {
+    return 'Dia $number';
+  }
+
+  @override
+  String courseUnitDay(int unit, int day) {
+    return 'Unidade $unit, dia $day';
+  }
+
+  @override
+  String coursePhraseCount(int count) {
+    return '$count frases';
+  }
+
+  @override
+  String get courseTypeDialogue => 'Diálogo';
+
+  @override
+  String get courseTypeGrammar => 'Gramática';
+
+  @override
+  String get courseTypePronunciation => 'Pronúncia';
+
+  @override
+  String get courseTypeNativeTalk => 'Fala nativa';
+
+  @override
+  String get courseTypeDrill => 'Treino rápido';
+
+  @override
+  String get courseTypeWrapUp => 'Revisão';
+
+  @override
+  String get courseAudioDialogueOnce => 'Diálogo, uma vez';
+
+  @override
+  String get courseAudioDialogueThreeTimes => 'Diálogo, três vezes';
+
+  @override
+  String get courseAudioLesson => 'Áudio da aula';
+
+  @override
+  String get courseLessonMarkDone => 'Concluir aula';
+
+  @override
+  String get courseLessonDone => 'Aula concluída';
+
+  @override
+  String get courseLessonUndo => 'Marcar como por concluir';
+
+  @override
+  String get courseLessonFinished =>
+      'Chegou ao fim da aula. Pratique agora as frases.';
+
+  @override
+  String courseNextIs(String title) {
+    return 'A seguir: $title';
+  }
+
+  @override
+  String get courseTabPhrases => 'Frases';
+
+  @override
+  String get courseTabAudio => 'Áudios';
+
+  @override
+  String get courseTabMaterial => 'Material';
+
+  @override
+  String get courseTabNotes => 'Notas';
+
+  @override
+  String get courseReveal => 'Ver tradução';
+
+  @override
+  String get coursePlayAll => 'Ouvir todas';
+
+  @override
+  String get courseStop => 'Parar';
+
+  @override
+  String get coursePause => 'Pausar';
+
+  @override
+  String get courseFullscreen => 'Ecrã inteiro';
+
+  @override
+  String get courseOpenPdf => 'Abrir PDF';
+
+  @override
+  String get coursePdfError => 'Não foi possível abrir o PDF.';
+
+  @override
+  String get courseNotesLabel => 'As suas notas desta aula';
+
+  @override
+  String get courseNotesHint => 'Guardadas automaticamente.';
+
+  @override
+  String get courseVideoError =>
+      'Não foi possível carregar o vídeo. Verifique a ligação.';
+
+  @override
+  String get courseSaveError =>
+      'Não foi possível guardar. Verifique a ligação.';
+
+  @override
+  String get courseDeckAdd => 'Adicionar ao deck';
+
+  @override
+  String courseDeckAddMany(int count) {
+    return 'Adicionar ao deck ($count)';
+  }
+
+  @override
+  String get courseDeckInDeck => 'Já está no deck';
+
+  @override
+  String get courseDeckReviewFirst =>
+      'Reveja a frase na web antes de a adicionar';
+
+  @override
+  String courseDeckAdded(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count frases adicionadas ao deck.',
+      one: '1 frase adicionada ao deck.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get courseDeckAlreadyThere =>
+      'Nada a adicionar: as frases já estão no deck.';
+
+  @override
+  String get courseOpenDeck => 'Abrir deck do curso';
+
+  @override
+  String get courseOpenDeckShort => 'Abrir deck';
+
+  @override
+  String get courseDownload => 'Descarregar';
+
+  @override
+  String get courseDownloadUnit => 'Descarregar unidade';
+
+  @override
+  String get courseDownloadHint => 'Para ver as aulas sem internet';
+
+  @override
+  String get courseDownloadContinue => 'Continuar o download';
+
+  @override
+  String courseDownloadPartial(String size) {
+    return 'Incompleto: $size no telemóvel';
+  }
+
+  @override
+  String courseDownloadTitle(String size) {
+    return 'Descarregar $size?';
+  }
+
+  @override
+  String get courseDownloadKeepOpen =>
+      'Mantenha a app aberta até terminar. Se parar a meio, continua de onde ficou.';
+
+  @override
+  String get courseDownloadMobileData =>
+      'Está a usar dados móveis. Se puder, espere por uma rede Wi-Fi.';
+
+  @override
+  String get courseDownloadWaiting => 'À espera';
+
+  @override
+  String courseDownloadProgress(String received, String total) {
+    return '$received de $total';
+  }
+
+  @override
+  String get courseDownloadStop => 'Parar o download';
+
+  @override
+  String get courseDownloaded => 'Disponível sem internet';
+
+  @override
+  String get courseDownloadDelete => 'Apagar o download';
+
+  @override
+  String get courseDownloadDeleteText =>
+      'Os ficheiros saem deste telemóvel. O progresso e as notas mantêm-se.';
+
+  @override
+  String get courseDownloadError =>
+      'O download falhou. Verifique a ligação e o espaço livre e tente de novo.';
+
+  @override
+  String get navDownloads => 'Downloads';
+
+  @override
+  String get downloadsEmpty => 'Nada descarregado';
+
+  @override
+  String get downloadsEmptyHint =>
+      'Abra uma unidade de um curso e escolha \"Descarregar unidade\" para ver as aulas sem internet.';
+
+  @override
+  String downloadsTotal(String size) {
+    return '$size neste telemóvel';
+  }
+
+  @override
+  String get downloadsVideo => 'Vídeo';
+
+  @override
+  String downloadsPhrases(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Áudio de $count frases',
+      one: 'Áudio de 1 frase',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String downloadsOther(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ficheiros antigos',
+      one: '1 ficheiro antigo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get downloadsOldUnit => 'Unidade que já não existe';
+
+  @override
+  String get downloadsUnfinished => 'Downloads a meio';
+
+  @override
+  String get downloadsSelectAll => 'Selecionar tudo';
+
+  @override
+  String downloadsDeleteSelected(String size) {
+    return 'Apagar selecionados ($size)';
+  }
+
+  @override
+  String downloadsDeleteTitle(String size) {
+    return 'Apagar $size?';
+  }
+
+  @override
+  String get downloadsDeleteText =>
+      'Os ficheiros saem deste telemóvel e pode descarregá-los de novo na página da unidade. O progresso e as notas mantêm-se.';
 }

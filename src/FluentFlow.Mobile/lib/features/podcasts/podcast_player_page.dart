@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/services/audio_prefs.dart';
 import '../../data/dto/podcast_dto.dart';
 import '../../shared/widgets/ff_loading.dart';
+import '../shell/app_shell.dart';
 import 'podcast_provider.dart';
 
 /// Player de um episódio. [start]: 'resume' | 'restart' | 'autoplay' | null.
@@ -482,6 +483,13 @@ class _PodcastPlayerPageState extends ConsumerState<PodcastPlayerPage> {
   // ── UI ──────────────────────────────────────────────────────────────────────
   @override
   Widget build(BuildContext context) {
+    // Ao mudar de aba o episódio continua aberto, mas não a tocar
+    ref.listen(currentTabProvider, (_, tab) {
+      if (tab == AppTab.podcasts) return;
+      if (_autoNextLeft > 0) _cancelAutoNext();
+      if (_playing) _pause();
+    });
+
     final l10n = AppLocalizations.of(context)!;
     final ep = _episode;
     final isFav = _progress?.isFavorite ?? false;

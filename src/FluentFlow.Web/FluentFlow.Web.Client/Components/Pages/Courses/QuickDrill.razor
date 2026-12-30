@@ -1,0 +1,324 @@
+@page "/courses/{CourseId:guid}/units/{Number:int}/drill"
+@inject ApiClient Api
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>FluentFlow - @Lang["Courses.Type.Drill"]</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="@BackUrl">
+            @(_round?.LessonTitle ?? $"{Lang["Courses.Unit", Number].Value}{(_round is null ? "" : $": {_round.UnitTitle}")}")
+        </MudButton>
+
+        <div class="drill">
+            @if (_error is not null)
+            {
+                <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            }
+            else if (_round is null)
+            {
+                <LoadingSpinner />
+            }
+            else if (_stage == Stage.Intro)
+            {
+                <!-- Entrada -->
+                <MudText Typo="Typo.h4" Class="mb-2">@Lang["Courses.Type.Drill"]</MudText>
+                @if (_round.Total == 0)
+                {
+                    <MudAlert Severity="Severity.Info">@Lang["Courses.Drill.Empty"]</MudAlert>
+                }
+                else
+                {
+                    <MudText Class="mb-1">@Lang["Courses.Drill.Intro"]</MudText>
+                    <MudText Class="mud-text-secondary mb-5">@Lang["Courses.Drill.Status", _round.OnTime, _round.Total]</MudText>
+
+                    <div class="setting" role="group" aria-label="@Lang["Courses.Drill.Pace"]">
+                        <span>@Lang["Courses.Drill.Pace"]</span>
+                        @foreach (var pace in Paces)
+                        {
+                            <button type="button" class="pace @(pace.Key == _pace ? "pace--on" : "")" aria-pressed="@(pace.Key == _pace ? "true" : "false")" @onclick="@(() => _pace = pace.Key)">@Lang[$"Courses.Drill.Pace.{pace.Key}"]</button>
+                        }
+                    </div>
+                    <MudSwitch T="bool" @bind-Value="_voice" Color="Color.Primary" Label="@Lang["Courses.Drill.Voice"]" Class="mb-4" />
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.PlayArrow" OnClick="@(() => StartAsync(_round.Phrases))">
+                        @Lang["Courses.Drill.Start", _round.Phrases.Count]
+                    </MudButton>
+                }
+                @if (_round.PhrasesToReview > 0)
+                {
+                    <p class="drill-note">
+                        @Lang["Courses.Drill.ToReviewHint", _round.PhrasesToReview]
+                        <a href="@($"{CourseUi.UnitUrl(CourseId, Number)}/review")">@Lang["Courses.Review.Title"]</a>
+                    </p>
+                }
+            }
+            else if (_stage == Stage.Done)
+            {
+                <!-- Resultado -->
+                var missed = _answers.Where(a => !a.OnTime).Select(a => a.Phrase).ToList();
+                var toDeck = missed.Where(p => !p.InDeck).ToList();
+                <div class="result">@Lang["Courses.Drill.Result", _answers.Count - missed.Count, _answers.Count]</div>
+                <p>@Lang[missed.Count == 0 ? "Courses.Drill.AllOnTime" : "Courses.Drill.MissedHint"]</p>
+                <div class="actions">
+                    @if (missed.Count > 0)
+                    {
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Replay" OnClick="@(() => StartAsync(missed))">@Lang["Courses.Drill.RepeatMissed", missed.Count]</MudButton>
+                    }
+                    <MudButton Variant="@(missed.Count == 0 ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Disabled="_busy" OnClick="AnotherRoundAsync">@Lang["Courses.Drill.Another"]</MudButton>
+                    <MudButton Variant="Variant.Text" Href="@BackUrl">@(LessonId is null ? Lang["Courses.Quiz.BackToUnit"] : Lang["Courses.Drill.BackToLesson"])</MudButton>
+                </div>
+
+                @if (missed.Count > 0)
+                {
+                    <div class="missed-head">
+                        <MudText Typo="Typo.h6">@Lang["Courses.Quiz.Mistakes"]</MudText>
+                        @if (toDeck.Count > 0)
+                        {
+                            <MudButton Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAdd" Disabled="_busy" OnClick="@(() => AddToDeckAsync(toDeck))">
+                                @Lang["Courses.Deck.AddMany", toDeck.Count]
+                            </MudButton>
+                        }
+                    </div>
+                    @foreach (var phrase in missed)
+                    {
+                        <div @key="phrase.Id" class="missed">
+                            <MudIconButton Size="Size.Small" Color="Color.Primary" Icon="@Icons.Material.Filled.VolumeUp" Disabled="@(phrase.AudioUrl is null)"
+                                           aria-label="@($"{Lang["Courses.Lesson.Listen"].Value}: {phrase.Text}")" OnClick="@(() => PlayAsync(phrase))" />
+                            <div>
+                                <div lang="@_round.Language">@phrase.Text</div>
+                                <div class="missed__translation">@phrase.Translation</div>
+                            </div>
+                        </div>
+                    }
+                }
+            }
+            else
+            {
+                <!-- Frase -->
+                var phrase = _phrases[_index];
+                <div class="drill-top">
+                    <span>@Lang["Courses.Drill.Count", _index + 1, _phrases.Count]</span>
+                    <span>@Lang["Courses.Drill.OnTimeSoFar", _answers.Count(a => a.OnTime)]</span>
+                </div>
+                <div class="clock" aria-hidden="true">
+                    <span @key="_turn" class="@(_stage == Stage.Running ? "clock--running" : _stage == Stage.Answer ? "clock--stopped" : "")" style="animation-duration:@(FormattableString.Invariant($"{Limit(phrase).TotalSeconds:0.##}s"))"></span>
+                </div>
+
+                <div class="stage">
+                    <p class="prompt" lang="@_round.NativeLanguage">@phrase.Translation</p>
+                    <div aria-live="polite">
+                        @if (_stage == Stage.Answer)
+                        {
+                            <p class="answer">
+                                <span lang="@_round.Language">@phrase.Text</span>
+                                @if (phrase.AudioUrl is not null)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.VolumeUp" Color="Color.Primary" aria-label="@Lang["Courses.Lesson.Listen"]" OnClick="@(() => PlayAsync(phrase))" />
+                                }
+                            </p>
+                            <p class="mud-text-secondary">@Lang[_timedOut ? "Courses.Drill.TimeUp" : "Courses.Drill.Compare"]</p>
+                        }
+                    </div>
+                </div>
+
+                <div class="actions">
+                    @if (_stage == Stage.Answer)
+                    {
+                        <MudButton @ref="_yes" Variant="@(_timedOut ? Variant.Outlined : Variant.Filled)" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.Check" OnClick="@(() => RateAsync(true))">@Lang["Courses.Drill.Yes"]</MudButton>
+                        <MudButton @ref="_no" Variant="@(_timedOut ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Large" StartIcon="@Icons.Material.Filled.Close" OnClick="@(() => RateAsync(false))">@Lang["Courses.Drill.No"]</MudButton>
+                    }
+                    else
+                    {
+                        <MudButton @ref="_said" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" OnClick="@(() => RevealAsync(false))">@Lang["Courses.Drill.Said"]</MudButton>
+                    }
+                </div>
+                <MudText Typo="Typo.caption" Class="mud-text-secondary d-none d-md-block">@Lang["Courses.Drill.KeyHints"]</MudText>
+            }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid CourseId { get; set; }
+    [Parameter] public int Number { get; set; }
+    /// <summary>Treinar só as frases desta aula.</summary>
+    [SupplyParameterFromQuery(Name = "lesson")] public Guid? LessonId { get; set; }
+
+    private enum Stage { Intro, Prompt, Running, Answer, Done }
+
+    private const string PrefsKey = "ff_drill";
+    // Multiplica o tempo dado a cada frase
+    private static readonly Dictionary<string, double> Paces = new() { ["Calm"] = 1.6, ["Normal"] = 1.0, ["Fast"] = 0.7 };
+
+    private Guid _unitId;
+    private DrillRoundDto? _round;
+    private string? _error;
+    private string _pace = "Normal";
+    private bool _voice = true;
+    private bool _busy;
+
+    private Stage _stage = Stage.Intro;
+    private List<DrillPhraseDto> _phrases = [];
+    private List<(DrillPhraseDto Phrase, bool OnTime)> _answers = [];
+    private int _index;
+    private bool _timedOut;
+    // Muda a cada frase: o que ficou à espera (voz, relógio) da anterior já não conta
+    private int _turn;
+    private CancellationTokenSource? _clock;
+
+    private MudButton? _said, _yes, _no;
+    private bool _focus;
+
+    private string BackUrl => LessonId is { } lesson ? CourseUi.LessonUrl(lesson) : CourseUi.UnitUrl(CourseId, Number);
+
+    // ── Carregar ────────────────────────────────────────────────────────────────
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await JS.InvokeAsync<string?>("localStorage.getItem", PrefsKey))?.Split('|') is [var pace, var voice])
+        {
+            if (Paces.ContainsKey(pace)) _pace = pace;
+            _voice = voice != "0";
+        }
+
+        var map = await Api.GetCourseMapAsync(CourseId);
+        if (!map.Success) { _error = LocalizationHelper.TranslateApiError(map.Error); return; }
+        if (map.Value!.Units.FirstOrDefault(u => u.Number == Number) is not { } unit) { _error = Lang["Courses.UnitNotFound"].Value; return; }
+        _unitId = unit.Id;
+        await LoadRoundAsync();
+    }
+
+    private async Task<bool> LoadRoundAsync()
+    {
+        var round = await Api.GetDrillRoundAsync(_unitId, LessonId);
+        if (round.Success) _round = round.Value;
+        else if (_round is null) _error = LocalizationHelper.TranslateApiError(round.Error);
+        else Fail(round.Error);
+        return round.Success;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_focus) return;
+        // Espaço ou Enter servem para tudo: o botão mais provável fica com o foco
+        if ((_stage == Stage.Answer ? _timedOut ? _no : _yes : _said) is not { } button) return;
+        _focus = false;
+        try { await button.FocusAsync(); }
+        catch (JSException) { /* o botão já saiu da página: fica sem foco */ }
+    }
+
+    // ── Ronda ───────────────────────────────────────────────────────────────────
+
+    private async Task StartAsync(IReadOnlyList<DrillPhraseDto> phrases)
+    {
+        await JS.InvokeVoidAsync("localStorage.setItem", PrefsKey, $"{_pace}|{(_voice ? 1 : 0)}");
+        _phrases = [.. phrases];
+        _answers = [];
+        await AskAsync(0);
+    }
+
+    private async Task AnotherRoundAsync()
+    {
+        _busy = true;
+        var loaded = await LoadRoundAsync();
+        _busy = false;
+        if (loaded && _round!.Phrases.Count > 0) await StartAsync(_round.Phrases);
+    }
+
+    private async Task AskAsync(int index)
+    {
+        var turn = ++_turn;
+        _index = index;
+        _timedOut = false;
+        _stage = Stage.Prompt;
+        _said = _yes = _no = null;
+        _focus = true;
+        StateHasChanged();
+
+        // O relógio só começa depois de a frase ser lida
+        if (_voice) await JS.InvokeVoidAsync("FluentFlow.courseSpeak", Spoken(_phrases[index].Translation), _round!.NativeLanguage);
+        if (turn != _turn || _stage != Stage.Prompt) return;
+
+        _stage = Stage.Running;
+        _clock = new CancellationTokenSource();
+        StateHasChanged();
+        try { await Task.Delay(Limit(_phrases[index]), _clock.Token); }
+        catch (OperationCanceledException) { return; }
+        if (turn == _turn) await RevealAsync(true);
+    }
+
+    private async Task RevealAsync(bool timedOut)
+    {
+        if (_stage is not (Stage.Prompt or Stage.Running)) return;
+        _clock?.Cancel();
+        _timedOut = timedOut;
+        _stage = Stage.Answer;
+        _focus = true;
+        StateHasChanged();
+        await JS.InvokeVoidAsync("FluentFlow.courseStopSpeaking");
+        await PlayAsync(_phrases[_index]);
+    }
+
+    private async Task RateAsync(bool onTime)
+    {
+        if (_stage != Stage.Answer) return;
+        var phrase = _phrases[_index];
+        _answers.Add((phrase, onTime));
+        _ = RecordAsync(phrase.Id, onTime); // sem esperar: o ritmo é tudo
+        await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases");
+
+        if (_index + 1 < _phrases.Count) await AskAsync(_index + 1);
+        else _stage = Stage.Done;
+    }
+
+    private async Task RecordAsync(Guid phraseId, bool onTime)
+    {
+        var result = await Api.RecordDrillAsync(phraseId, onTime);
+        if (!result.Success) await InvokeAsync(() => Fail(result.Error));
+    }
+
+    /// <summary>Tempo para pensar mais o tempo de dizer as palavras.</summary>
+    private TimeSpan Limit(DrillPhraseDto phrase) =>
+        TimeSpan.FromSeconds((1.5 + 0.55 * phrase.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length) * Paces[_pace]);
+
+    /// <summary>"Chato / Irritante" lê-se com uma pausa, não "barra".</summary>
+    private static string Spoken(string text) => text.Replace(" / ", ", ").Replace("/", ", ");
+
+    // ── Acções ──────────────────────────────────────────────────────────────────
+
+    private async Task PlayAsync(DrillPhraseDto phrase)
+    {
+        if (phrase.AudioUrl is null) return;
+        await JS.InvokeVoidAsync("FluentFlow.coursePlayPhrases", new[] { new { id = phrase.Id, url = Api.GetMediaUrl(phrase.AudioUrl) } }, 1);
+    }
+
+    private async Task AddToDeckAsync(List<DrillPhraseDto> phrases)
+    {
+        _busy = true;
+        var result = await Api.AddPhrasesToDeckAsync(CourseId, phrases.Select(p => p.Id));
+        _busy = false;
+        if (!result.Success) { Fail(result.Error); return; }
+        _answers = [.. _answers.Select(a => phrases.Contains(a.Phrase) ? (a.Phrase with { InDeck = true }, a.OnTime) : a)];
+        CourseUi.ShowAdded(Snackbar, Nav, result.Value!);
+    }
+
+    private void Fail(string error) => Snackbar.Add(LocalizationHelper.TranslateApiError(error), Severity.Error);
+
+    public async ValueTask DisposeAsync()
+    {
+        _turn++;
+        _clock?.Cancel();
+        try
+        {
+            await JS.InvokeVoidAsync("FluentFlow.courseStopSpeaking");
+            await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases");
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException) { /* a página já fechou */ }
+    }
+}

@@ -37,6 +37,7 @@ class CardRepository {
                 speakingInterval: Value(c.speakingInterval),
                 speakingNextReview: Value(c.speakingNextReview),
                 isActive: const Value(true),
+                createdAtUs: Value(c.createdAt?.microsecondsSinceEpoch),
                 updatedAt: Value(DateTime.now().toUtc()),
               ),
             )

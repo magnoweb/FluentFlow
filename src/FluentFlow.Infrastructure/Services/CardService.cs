@@ -3,11 +3,12 @@ using FluentFlow.Core.DTOs;
 using FluentFlow.Core.Entities;
 using FluentFlow.Core.Interfaces;
 using FluentFlow.Infrastructure.Data;
+using FluentFlow.Infrastructure.Services.Courses;
 using Microsoft.EntityFrameworkCore;
 
 namespace FluentFlow.Infrastructure.Services;
 
-public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : ICardService
+public class CardService(FluentFlowDbContext db, IPhoneticService phonetic, IMediaUrlSigner signer) : ICardService
 {
     public async Task<PagedResult<CardDto>> GetByDeckAsync(Guid deckId, Guid userId, int page, int pageSize, string? search)
     {
@@ -29,10 +30,9 @@ public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : IC
         var items = await query
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .Select(c => ToDto(c))
             .ToListAsync();
 
-        return new PagedResult<CardDto>(items, total, page, pageSize);
+        return new PagedResult<CardDto>(items.Select(c => ToDto(c, signer)).ToList(), total, page, pageSize);
     }
 
     public async Task<Result<CardDto>> GetByIdAsync(Guid id, Guid userId)
@@ -43,7 +43,7 @@ public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : IC
 
         return card is null
             ? Result<CardDto>.Failure(LocalizationHelper.Get("Api.CardNotFound"))
-            : Result<CardDto>.Success(ToDto(card));
+            : Result<CardDto>.Success(ToDto(card, signer));
     }
 
     public async Task<Result<CardDto>> CreateAsync(Guid deckId, CreateCardDto dto, Guid userId)
@@ -67,7 +67,7 @@ public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : IC
 
         db.Cards.Add(card);
         await db.SaveChangesAsync();
-        return Result<CardDto>.Success(ToDto(card));
+        return Result<CardDto>.Success(ToDto(card, signer));
     }
 
     public async Task<Result<CardDto>> UpdateAsync(Guid id, UpdateCardDto dto, Guid userId)
@@ -84,11 +84,12 @@ public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : IC
         card.CefrLevel = CefrCalculator.Calculate(dto.Front);
         card.Pronunciation = string.IsNullOrWhiteSpace(dto.Pronunciation) ? phonetic.Convert(dto.Front, card.Deck.Language) : dto.Pronunciation;
         
-        if (dto.AudioPath is not null)
+        // Um caminho privado vindo do cliente é o link que lhe demos (áudio inalterado) — ou uma tentativa de abrir o ficheiro de outro
+        if (dto.AudioPath is not null && !CourseCardAudio.IsPrivate(dto.AudioPath))
             card.AudioPath = dto.AudioPath == "" ? null : dto.AudioPath;
 
         await db.SaveChangesAsync();
-        return Result<CardDto>.Success(ToDto(card));
+        return Result<CardDto>.Success(ToDto(card, signer));
     }
 
     public async Task<Result> DeleteAsync(Guid id, Guid userId)
@@ -104,8 +105,8 @@ public class CardService(FluentFlowDbContext db, IPhoneticService phonetic) : IC
         return Result.Success();
     }
 
-    internal static CardDto ToDto(Card c) => new(
-        c.Id, c.DeckId, c.Front, c.Back, c.Pronunciation, c.AudioPath, 
+    internal static CardDto ToDto(Card c, IMediaUrlSigner signer) => new(
+        c.Id, c.DeckId, c.Front, c.Back, c.Pronunciation, CourseCardAudio.ToClient(c.AudioPath, signer),
         c.CefrLevel?.ToString(), c.CefrLevel.HasValue ? CefrCalculator.GetLabel(c.CefrLevel.Value) : null, c.CefrLevel.HasValue ? CefrCalculator.GetColor(c.CefrLevel.Value) : null,
         c.ListeningRepetitions, c.ListeningInterval, c.ListeningNextReview,
         c.SpeakingRepetitions,  c.SpeakingInterval,  c.SpeakingNextReview,

@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>FluentFlow.CourseImporter</RootNamespace>
+    <UserSecretsId>fluentflow-courseimporter-3d9a51c8</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="10.0.8" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.UserSecrets" Version="10.0.8" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Contrato do course.json, validador e transcrição: os mesmos da API -->
+    <ProjectReference Include="..\..\src\FluentFlow.Core\FluentFlow.Core.csproj" />
+    <ProjectReference Include="..\..\src\FluentFlow.Infrastructure\FluentFlow.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <!-- Nomes próprios (importer.*.json): um appsettings.json chocaria com o de outros projectos que referenciem este -->
+  <ItemGroup>
+    <None Update="importer.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="importer.*.json" CopyToOutputDirectory="PreserveNewest" DependentUpon="importer.json" />
+  </ItemGroup>
+
+  <!-- Input/Output/Cache ficam na pasta do projecto, fora do git: têm conteúdo do curso -->
+  <ItemGroup>
+    <Compile Remove="Input\**;Output\**;Cache\**" />
+    <None Remove="Input\**;Output\**;Cache\**" />
+  </ItemGroup>
+
+</Project>

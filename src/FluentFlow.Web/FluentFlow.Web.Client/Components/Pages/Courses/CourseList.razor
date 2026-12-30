@@ -1,0 +1,68 @@
+@page "/courses"
+@inject ApiClient Api
+@inject NavigationManager Nav
+
+<PageTitle>FluentFlow - @Lang["Courses.Title"]</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <MudText Typo="Typo.h4" Class="mb-4">@Lang["Courses.Title"]</MudText>
+
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error">@_error</MudAlert>
+        }
+        else if (_courses is null)
+        {
+            <LoadingSpinner />
+        }
+        else if (_courses.Count == 0)
+        {
+            <MudPaper Class="pa-8 text-center" Elevation="1">
+                <MudIcon Icon="@Icons.Material.Filled.School" Size="Size.Large" Color="Color.Primary" />
+                <MudText Typo="Typo.h6" Class="mt-2">@Lang["Courses.Empty"]</MudText>
+                <MudText Class="mud-text-secondary" Typo="Typo.body2">@Lang["Courses.EmptyHint"]</MudText>
+            </MudPaper>
+        }
+        else
+        {
+            <MudGrid Spacing="3">
+                @foreach (var course in _courses)
+                {
+                    <MudItem xs="12" sm="6" md="4">
+                        <a href="@($"/courses/{course.Id}")" class="course-card">
+                            <MudText Typo="Typo.h6">@course.Title</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                                @Lang["Courses.Progress", course.CompletedLessons, course.TotalLessons]
+                            </MudText>
+                            <MudProgressLinear Color="Color.Primary" Rounded Size="Size.Medium"
+                                               Value="@CourseUi.Percent(course.CompletedLessons, course.TotalLessons)" />
+                        </a>
+                    </MudItem>
+                }
+            </MudGrid>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private IReadOnlyList<CourseListItemDto>? _courses;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var result = await Api.GetCoursesAsync();
+        if (!result.Success)
+        {
+            _error = LocalizationHelper.TranslateApiError(result.Error);
+            return;
+        }
+
+        // Com um só curso, a lista seria um clique a mais
+        if (result.Value is [var only]) Nav.NavigateTo($"/courses/{only.Id}", replace: true);
+        else _courses = result.Value;
+    }
+}

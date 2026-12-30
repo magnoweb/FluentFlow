@@ -1,0 +1,555 @@
+@page "/courses/lessons/{LessonId:guid}"
+@inject ApiClient Api
+@inject NavigationManager Nav
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+<PageTitle>FluentFlow - @(_lesson?.Title ?? Lang["Courses.Title"].Value)</PageTitle>
+
+<AuthorizeView>
+    <Authorized>
+        <div id="@RootId">
+            @if (_error is not null)
+            {
+                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="/courses">@Lang["Courses.Title"]</MudButton>
+                <MudAlert Severity="Severity.Error">@_error</MudAlert>
+            }
+            else if (_lesson is null)
+            {
+                <LoadingSpinner />
+            }
+            else
+            {
+                <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Class="mb-2" Href="@CourseUi.UnitUrl(_lesson.CourseId, _lesson.UnitNumber)">
+                    @Lang["Courses.Unit", _lesson.UnitNumber]: @_lesson.UnitTitle
+                </MudButton>
+
+                <!-- Cabeçalho -->
+                <div class="lesson-head">
+                    <div class="lesson-head__text">
+                        <div class="lesson-head__type">
+                            <MudIcon Icon="@CourseUi.TypeIcon(_lesson.Type)" Size="Size.Small" />
+                            @Lang[CourseUi.TypeKey(_lesson.Type)] · @Lang["Courses.Day", _lesson.Day]
+                        </div>
+                        <MudText Typo="Typo.h5">@_lesson.Title</MudText>
+                    </div>
+                    @if (_completed)
+                    {
+                        <MudButton Variant="Variant.Text" Color="Color.Success" StartIcon="@Icons.Material.Filled.CheckCircle" Disabled="_savingCompleted"
+                                   OnClick="@(() => SetCompletedAsync(false))" title="@Lang["Courses.Lesson.Undo"]">
+                            @Lang["Courses.Lesson.Done"]
+                        </MudButton>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Check" Disabled="_savingCompleted"
+                                   OnClick="@(() => SetCompletedAsync(true))">
+                            @Lang["Courses.Lesson.MarkDone"]
+                        </MudButton>
+                    }
+                </div>
+
+                <div class="lesson @(!HasVideo ? "lesson--no-video" : _showPanel ? "" : "lesson--wide")">
+                    @if (HasVideo)
+                    {
+                        <div class="lesson__video">
+                            @* O src é posto pelo JS: assim um novo render nunca recarrega o vídeo *@
+                            <video id="@VideoId" controls playsinline preload="metadata" aria-label="@_lesson.Title"></video>
+                            <div class="lesson__bar">
+                                <div class="lesson__status">
+                                    @if (_resumedFromMs > 0)
+                                    {
+                                        <span>@Lang["Courses.Lesson.ResumedAt", CourseUi.FormatTime(_resumedFromMs)]</span>
+                                        <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" OnClick="RestartAsync">@Lang["Courses.Lesson.Restart"]</MudButton>
+                                    }
+                                </div>
+                                <div class="lesson__rates" role="group" aria-label="@Lang["Courses.Lesson.Speed"]">
+                                    @foreach (var rate in Rates)
+                                    {
+                                        <button type="button" class="rate @(rate == _rate ? "rate--on" : "")" aria-pressed="@(rate == _rate ? "true" : "false")"
+                                                @onclick="@(() => SetRateAsync(rate))">@($"{rate:0.##}×")</button>
+                                    }
+                                </div>
+                                <button type="button" class="rate panel-toggle" aria-expanded="@(_showPanel ? "true" : "false")" aria-controls="@PanelId" @onclick="TogglePanelAsync">
+                                    <MudIcon Icon="@(_showPanel ? Icons.Material.Filled.KeyboardDoubleArrowRight : Icons.Material.Filled.VerticalSplit)" Size="Size.Small" />
+                                    @(_showPanel ? Lang["Courses.Lesson.HidePanel"] : Lang["Courses.Lesson.ShowPanel"])
+                                </button>
+                            </div>
+                            @if (_finished)
+                            {
+                                <MudAlert Severity="Severity.Success" Class="mt-3">@Lang["Courses.Lesson.Finished"]</MudAlert>
+                            }
+                            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2 d-none d-md-block">@Lang["Courses.Lesson.KeyHints"]</MudText>
+                        </div>
+                    }
+
+                    @* Escondido por CSS: as notas e os áudios continuam como estavam *@
+                    <div id="@PanelId" class="lesson__side">
+                        <MudTabs @key="_lesson.Id" MinimumTabWidth="84px" Elevation="0" Rounded KeepPanelsAlive Color="Color.Transparent" SliderColor="Color.Primary" PanelClass="pt-4">
+                            @if (_phrases.Count > 0)
+                            {
+                                <MudTabPanel Text="@($"{Lang["Courses.Lesson.Tab.Phrases"].Value} ({_phrases.Count})")">
+                                    <div class="phrases-bar">
+                                        <MudSwitch T="bool" Value="_showTranslation" ValueChanged="SetShowTranslationAsync" Color="Color.Primary" Label="@Lang["Courses.Lesson.ShowTranslation"]" />
+                                        <MudSpacer />
+                                        @if (_playing is null)
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistPlay" OnClick="PlayAllAsync">
+                                                @Lang["Courses.Lesson.PlayAll"]
+                                            </MudButton>
+                                        }
+                                        else
+                                        {
+                                            <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Stop" OnClick="StopPhrasesAsync">
+                                                @Lang["Courses.Lesson.Stop"]
+                                            </MudButton>
+                                        }
+                                    </div>
+                                    @if (_phrases.Any(CanAdd))
+                                    {
+                                        <MudButton Class="mb-2 mr-2" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Timer"
+                                                   Href="@($"{CourseUi.UnitUrl(_lesson.CourseId, _lesson.UnitNumber)}/drill?lesson={_lesson.Id}")">
+                                            @Lang["Courses.Type.Drill"]
+                                        </MudButton>
+                                    }
+                                    @if (ToAdd() is { Count: > 0 } toAdd)
+                                    {
+                                        <MudButton Class="mb-2" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlaylistAdd"
+                                                   Disabled="_addingToDeck" OnClick="@(() => AddToDeckAsync(toAdd))">
+                                            @Lang["Courses.Deck.AddMany", toAdd.Count]
+                                        </MudButton>
+                                    }
+                                    <div class="phrases">
+                                        @foreach (var phrase in _phrases)
+                                        {
+                                            <div @key="phrase.Id" class="phrase @(phrase.Id == _playing ? "phrase--playing" : "")">
+                                                <MudIconButton Size="Size.Small" Color="Color.Primary" Disabled="@(phrase.AudioUrl is null)"
+                                                               Icon="@(phrase.Id == _playing ? Icons.Material.Filled.Stop : Icons.Material.Filled.VolumeUp)"
+                                                               aria-label="@($"{Lang["Courses.Lesson.Listen"].Value}: {phrase.Text}")"
+                                                               OnClick="@(() => TogglePhraseAsync(phrase))" />
+                                                <div class="phrase__body">
+                                                    <div class="phrase__text" lang="en">@phrase.Text</div>
+                                                    @if (string.IsNullOrEmpty(phrase.Translation))
+                                                    {
+                                                        <div class="phrase__translation">@Lang["Courses.Lesson.NoTranslation"]</div>
+                                                    }
+                                                    else if (_showTranslation || _revealed.Contains(phrase.Id))
+                                                    {
+                                                        <div class="phrase__translation">
+                                                            @phrase.Translation
+                                                            @if (phrase.NeedsReview)
+                                                            {
+                                                                <span class="phrase__review">@Lang["Courses.Lesson.NeedsReview"]</span>
+                                                            }
+                                                        </div>
+                                                    }
+                                                    else
+                                                    {
+                                                        <button type="button" class="phrase__reveal" @onclick="@(() => _revealed.Add(phrase.Id))">@Lang["Courses.Lesson.Reveal"]</button>
+                                                    }
+                                                </div>
+                                                @if (phrase.InDeck)
+                                                {
+                                                    <MudIcon Class="phrase__in-deck" Size="Size.Small" Icon="@Icons.Material.Filled.PlaylistAddCheck" Color="Color.Success" Title="@Lang["Courses.Deck.InDeck"]" />
+                                                }
+                                                else
+                                                {
+                                                    <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.PlaylistAdd" Disabled="@(_addingToDeck || !CanAdd(phrase))"
+                                                                   title="@(CanAdd(phrase) ? Lang["Courses.Deck.Add"] : Lang["Courses.Deck.ReviewFirst"])"
+                                                                   aria-label="@($"{Lang["Courses.Deck.Add"].Value}: {phrase.Text}")" OnClick="@(() => AddToDeckAsync([phrase]))" />
+                                                }
+                                                <MudIconButton Size="Size.Small" Icon="@Icons.Material.Filled.Edit" Class="phrase__edit"
+                                                               aria-label="@($"{Lang["Common.Edit"].Value}: {phrase.Text}")" OnClick="@(() => EditPhraseAsync(phrase))" />
+                                            </div>
+                                        }
+                                    </div>
+                                </MudTabPanel>
+                            }
+                            @if (_audios.Count > 0)
+                            {
+                                <MudTabPanel Text="@Lang["Courses.Lesson.Tab.Audio"]">
+                                    @foreach (var audio in _audios)
+                                    {
+                                        <div class="audio">
+                                            <div class="audio__title">
+                                                <span>@Lang[$"Courses.Audio.{audio.Kind}"]</span>
+                                                <span class="audio__time">@CourseUi.FormatTime(audio.DurationMs)</span>
+                                            </div>
+                                            <audio controls preload="none" src="@Api.GetMediaUrl(audio.Url)" aria-label="@Lang[$"Courses.Audio.{audio.Kind}"]"></audio>
+                                        </div>
+                                    }
+                                </MudTabPanel>
+                            }
+                            @if (_pdfs.Count > 0)
+                            {
+                                <MudTabPanel Text="@Lang["Courses.Lesson.Tab.Material"]">
+                                    @for (var i = 0; i < _pdfs.Count; i++)
+                                    {
+                                        <MudButton Href="@Api.GetMediaUrl(_pdfs[i].Url)" Target="_blank" Variant="Variant.Outlined" Color="Color.Primary" Class="mr-2 mb-2"
+                                                   StartIcon="@Icons.Material.Filled.PictureAsPdf" EndIcon="@Icons.Material.Filled.OpenInNew">
+                                            @(_pdfs.Count == 1 ? Lang["Courses.Lesson.OpenPdf"] : Lang["Courses.Lesson.OpenPdfNumber", i + 1])
+                                        </MudButton>
+                                    }
+                                </MudTabPanel>
+                            }
+                            <MudTabPanel Text="@Lang["Courses.Lesson.Tab.Notes"]">
+                                <MudTextField T="string" Value="_notes" ValueChanged="SaveNotesAsync" DebounceInterval="800" Lines="8" AutoGrow MaxLines="24"
+                                              Variant="Variant.Outlined" MaxLength="4000" Label="@Lang["Courses.Lesson.NotesLabel"]"
+                                              HelperText="@(_notesSaved ? Lang["Courses.Lesson.NotesSaved"].Value : Lang["Courses.Lesson.NotesHint"].Value)" />
+                            </MudTabPanel>
+                        </MudTabs>
+                    </div>
+                </div>
+
+                <!-- Anterior / seguinte -->
+                <div class="lesson-nav">
+                    @if (_lesson.PreviousLessonId is { } previous)
+                    {
+                        <MudButton Variant="Variant.Text" StartIcon="@Icons.Material.Filled.ArrowBack" Href="@CourseUi.LessonUrl(previous)">@Lang["Courses.Lesson.Previous"]</MudButton>
+                    }
+                    <MudSpacer />
+                    @if (_lesson.NextLessonId is { } following)
+                    {
+                        <MudButton Variant="@(_completed ? Variant.Filled : Variant.Text)" Color="Color.Primary" EndIcon="@Icons.Material.Filled.ArrowForward" Href="@CourseUi.LessonUrl(following)">
+                            @Lang["Courses.Lesson.NextIs", _lesson.NextLessonTitle ?? ""]
+                        </MudButton>
+                    }
+                </div>
+            }
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <RedirectToLogin />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    [Parameter] public Guid LessonId { get; set; }
+
+    private const string RootId = "course-lesson";
+    private const string VideoId = "course-video";
+    private const string PanelId = "course-panel";
+    private const string PrefsKey = "ff_course_prefs";
+    // Créditos e despedida no fim do vídeo não contam: aos 95% a aula está vista
+    private const double DoneAt = 0.95;
+    private static readonly double[] Rates = [0.75, 1.0, 1.25, 1.5];
+
+    private LessonDetailDto? _lesson;
+    private List<LessonPhraseDto> _phrases = [];
+    private List<LessonAssetDto> _audios = [];
+    private List<LessonAssetDto> _pdfs = [];
+    private string? _error;
+    private Guid _loadedId;
+    private bool _open;
+
+    private DotNetObjectReference<LessonPlayer>? _ref;
+    private bool _needsVideo;
+    private int _startMs;
+    private int _resumedFromMs;
+    private bool _finished;
+    private bool _completed;
+    private bool _savingCompleted;
+    private bool _addingToDeck;
+    private int _lastSavedMs = -1;
+    private DateTime _lastSaveUtc;
+    private DateTime _linksRenewedUtc;
+
+    private Guid? _playing;
+    private readonly HashSet<Guid> _revealed = [];
+    private string _notes = "";
+    private bool _notesSaved;
+
+    // Preferências (localStorage)
+    private bool _prefsLoaded;
+    private double _rate = 1.0;
+    private bool _showTranslation = true;
+    private bool _showPanel = true;
+
+    private bool HasVideo => VideoUrl is not null;
+    private string? VideoUrl => _lesson?.Assets.FirstOrDefault(a => a.Kind == nameof(LessonAssetKind.Video))?.Url;
+
+    // ── Ciclo de vida ───────────────────────────────────────────────────────────
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_loadedId == LessonId) return;
+        var id = _loadedId = LessonId;
+
+        // Passar à aula seguinte mantém o componente: grava-se e larga-se a anterior
+        await LeaveCurrentAsync();
+        _lesson = null;
+        _error = null;
+        StateHasChanged();
+
+        if (!_prefsLoaded) await LoadPrefsAsync();
+        var result = await Api.GetLessonAsync(id);
+        if (_loadedId != id) return; // entretanto já se mudou de aula
+
+        if (!result.Success)
+        {
+            _error = LocalizationHelper.TranslateApiError(result.Error);
+            return;
+        }
+
+        _playing = null;
+        _revealed.Clear();
+        _finished = false;
+        _lastSavedMs = -1;
+        _lastSaveUtc = _linksRenewedUtc = DateTime.UtcNow;
+        SetLesson(result.Value!);
+        _completed = _lesson!.Progress.IsCompleted;
+        _notes = _lesson.Progress.Notes ?? "";
+        _notesSaved = false;
+
+        // Perto do fim, retomar não serve de nada: recomeça
+        var position = _lesson.Progress.PositionMs;
+        _startMs = _resumedFromMs = position > 5_000 && position < _lesson.DurationMs * DoneAt ? position : 0;
+        _needsVideo = HasVideo;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // O contentor só existe depois de o utilizador estar autenticado
+        if (!_open && _lesson is not null)
+        {
+            _open = true;
+            _ref = DotNetObjectReference.Create(this);
+            await JS.InvokeVoidAsync("FluentFlow.courseOpen", RootId, _ref);
+        }
+        if (_needsVideo && _open && VideoUrl is { } url)
+        {
+            _needsVideo = false;
+            await JS.InvokeVoidAsync("FluentFlow.courseLoadVideo", VideoId, Api.GetMediaUrl(url), _startMs / 1000.0, _rate, false);
+        }
+    }
+
+    private void SetLesson(LessonDetailDto lesson)
+    {
+        _lesson = lesson;
+        _phrases = [.. lesson.Phrases];
+        _pdfs = [.. lesson.Assets.Where(a => a.Kind == nameof(LessonAssetKind.Pdf))];
+        _audios = [.. lesson.Assets.Where(a => a.Kind is not (nameof(LessonAssetKind.Pdf) or nameof(LessonAssetKind.Video)))];
+    }
+
+    private async Task LeaveCurrentAsync()
+    {
+        if (_lesson is null || !_open) return;
+        try
+        {
+            var state = await JS.InvokeAsync<PlayerState>("FluentFlow.courseGetState");
+            await JS.InvokeVoidAsync("FluentFlow.courseUnloadVideo");
+            if (state.Time > 0) await SavePositionAsync(state.Time);
+        }
+        catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException) { /* a página já fechou */ }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await LeaveCurrentAsync();
+        if (_open)
+        {
+            try { await JS.InvokeVoidAsync("FluentFlow.courseClose"); }
+            catch (Exception ex) when (ex is JSException or JSDisconnectedException or OperationCanceledException) { /* idem */ }
+        }
+        _ref?.Dispose();
+    }
+
+    private sealed record PlayerState(double Time, bool Playing);
+
+    // ── Avisos do JS ────────────────────────────────────────────────────────────
+
+    [JSInvokable]
+    public async Task OnCourseTime(double seconds, double duration)
+    {
+        if (!_completed && duration > 0 && seconds / duration >= DoneAt) await SetCompletedAsync(true);
+        else if (DateTime.UtcNow - _lastSaveUtc > TimeSpan.FromSeconds(15)) await SavePositionAsync(seconds);
+    }
+
+    [JSInvokable]
+    public Task OnCoursePaused(double seconds) => SavePositionAsync(seconds);
+
+    [JSInvokable]
+    public async Task OnCourseEnded()
+    {
+        _finished = true;
+        // A próxima vez começa do início
+        await SaveAsync(new() { PositionMs = 0, IsCompleted = true });
+        StateHasChanged();
+    }
+
+    /// <summary>Os links duram algumas horas: ao voltar a uma aula aberta há muito tempo, pedem-se outros e continua-se.</summary>
+    [JSInvokable]
+    public async Task OnCourseError()
+    {
+        var state = await JS.InvokeAsync<PlayerState>("FluentFlow.courseGetState");
+        if (await RenewLinksAsync() && VideoUrl is { } url)
+            await JS.InvokeVoidAsync("FluentFlow.courseLoadVideo", VideoId, Api.GetMediaUrl(url), Math.Max(state.Time, 0), _rate, state.Playing);
+        else
+            Snackbar.Add(Lang["Courses.Lesson.VideoError"], Severity.Error);
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public void OnPhraseChanged(Guid? id)
+    {
+        _playing = id;
+        StateHasChanged();
+    }
+
+    [JSInvokable]
+    public async Task OnPhraseError(Guid id)
+    {
+        if (await RenewLinksAsync() && _phrases.FirstOrDefault(p => p.Id == id) is { } phrase) await PlayAsync([phrase]);
+        else Snackbar.Add(Lang["Courses.Lesson.AudioError"], Severity.Error);
+        StateHasChanged();
+    }
+
+    /// <returns>false se os links são recentes: o problema é outro e insistir não resolve</returns>
+    private async Task<bool> RenewLinksAsync()
+    {
+        if (_lesson is null || DateTime.UtcNow - _linksRenewedUtc < TimeSpan.FromMinutes(5)) return false;
+        _linksRenewedUtc = DateTime.UtcNow;
+        var id = _lesson.Id;
+        var result = await Api.GetLessonAsync(id);
+        if (!result.Success || _lesson?.Id != id) return false;
+        SetLesson(result.Value!);
+        return true;
+    }
+
+    // ── Progresso ───────────────────────────────────────────────────────────────
+
+    private async Task SavePositionAsync(double seconds)
+    {
+        var ms = (int)(seconds * 1000);
+        if (Math.Abs(ms - _lastSavedMs) < 1_000) return;
+        _lastSavedMs = ms;
+        await SaveAsync(new() { PositionMs = ms });
+    }
+
+    private async Task SetCompletedAsync(bool completed)
+    {
+        _savingCompleted = true;
+        StateHasChanged();
+        if (!await SaveAsync(new() { IsCompleted = completed })) Snackbar.Add(Lang["Courses.Lesson.SaveError"], Severity.Error);
+        _savingCompleted = false;
+        StateHasChanged();
+    }
+
+    private async Task<bool> SaveAsync(UpdateLessonProgressDto dto)
+    {
+        if (_lesson is null) return false;
+        var id = _lesson.Id;
+        _lastSaveUtc = DateTime.UtcNow;
+        var result = await Api.UpdateLessonProgressAsync(id, dto);
+        // A resposta pode chegar já com outra aula aberta
+        if (result.Success && _lesson?.Id == id && dto.IsCompleted is not null) _completed = result.Value!.IsCompleted;
+        return result.Success;
+    }
+
+    private async Task SaveNotesAsync(string notes)
+    {
+        _notes = notes ?? "";
+        _notesSaved = false;
+        _notesSaved = await SaveAsync(new() { Notes = _notes });
+        if (!_notesSaved) Snackbar.Add(Lang["Courses.Lesson.SaveError"], Severity.Error);
+    }
+
+    private async Task RestartAsync()
+    {
+        _resumedFromMs = 0;
+        await JS.InvokeVoidAsync("FluentFlow.courseSeek", 0, true);
+    }
+
+    // ── Frases ──────────────────────────────────────────────────────────────────
+
+    private Task TogglePhraseAsync(LessonPhraseDto phrase) =>
+        phrase.Id == _playing ? StopPhrasesAsync() : PlayAsync([phrase]);
+
+    private Task PlayAllAsync() => PlayAsync(_phrases);
+
+    private async Task PlayAsync(IEnumerable<LessonPhraseDto> phrases)
+    {
+        var items = phrases.Where(p => p.AudioUrl is not null).Select(p => new { id = p.Id, url = Api.GetMediaUrl(p.AudioUrl!) }).ToArray();
+        await JS.InvokeVoidAsync("FluentFlow.coursePlayPhrases", items, _rate);
+    }
+
+    private async Task StopPhrasesAsync() => await JS.InvokeVoidAsync("FluentFlow.courseStopPhrases");
+
+    private async Task EditPhraseAsync(LessonPhraseDto phrase)
+    {
+        var parameters = new DialogParameters<PhraseDialog> { { d => d.Phrase, phrase } };
+        var dialog = await DialogService.ShowAsync<PhraseDialog>(Lang["Courses.Lesson.EditPhrase"], parameters);
+        if (await dialog.Result is not { Canceled: false, Data: LessonPhraseDto updated }) return;
+        var index = _phrases.FindIndex(p => p.Id == updated.Id);
+        if (index >= 0) _phrases[index] = updated;
+    }
+
+    private static bool CanAdd(LessonPhraseDto phrase) => !phrase.NeedsReview && !string.IsNullOrEmpty(phrase.Translation);
+
+    /// <summary>O que falta levar para o deck. Das variações da mesma frase ("We're" / "We are") basta uma.</summary>
+    private List<LessonPhraseDto> ToAdd() =>
+        [.. _phrases.GroupBy(p => p.GroupKey ?? p.Id.ToString()).Where(g => !g.Any(p => p.InDeck)).Select(g => g.FirstOrDefault(CanAdd)).OfType<LessonPhraseDto>()];
+
+    private async Task AddToDeckAsync(List<LessonPhraseDto> phrases)
+    {
+        _addingToDeck = true;
+        var result = await Api.AddPhrasesToDeckAsync(_lesson!.CourseId, phrases.Select(p => p.Id));
+        _addingToDeck = false;
+        if (!result.Success)
+        {
+            Snackbar.Add(LocalizationHelper.TranslateApiError(result.Error), Severity.Error);
+            return;
+        }
+        var ids = phrases.Select(p => p.Id).ToHashSet();
+        _phrases = [.. _phrases.Select(p => ids.Contains(p.Id) ? p with { InDeck = true } : p)];
+        CourseUi.ShowAdded(Snackbar, Nav, result.Value!);
+    }
+
+    // ── Preferências ────────────────────────────────────────────────────────────
+
+    private sealed record Prefs(double Rate, bool ShowTranslation, bool ShowPanel = true);
+
+    private async Task SetRateAsync(double rate)
+    {
+        _rate = rate;
+        await JS.InvokeVoidAsync("FluentFlow.courseSetRate", rate);
+        await SavePrefsAsync();
+    }
+
+    private async Task SetShowTranslationAsync(bool value)
+    {
+        _showTranslation = value;
+        _revealed.Clear();
+        await SavePrefsAsync();
+    }
+
+    private async Task TogglePanelAsync()
+    {
+        _showPanel = !_showPanel;
+        // Um áudio do painel escondido ficaria a tocar sem se poder parar
+        if (!_showPanel) await JS.InvokeVoidAsync("FluentFlow.courseStopAudio");
+        await SavePrefsAsync();
+    }
+
+    private async Task LoadPrefsAsync()
+    {
+        _prefsLoaded = true;
+        try
+        {
+            var json = await JS.InvokeAsync<string?>("localStorage.getItem", PrefsKey);
+            if (string.IsNullOrWhiteSpace(json) || System.Text.Json.JsonSerializer.Deserialize<Prefs>(json) is not { } prefs) return;
+            _rate = Rates.Contains(prefs.Rate) ? prefs.Rate : 1.0;
+            _showTranslation = prefs.ShowTranslation;
+            _showPanel = prefs.ShowPanel;
+        }
+        catch (Exception ex) when (ex is JSException or System.Text.Json.JsonException) { /* valores por omissão */ }
+    }
+
+    private async Task SavePrefsAsync()
+    {
+        try { await JS.InvokeVoidAsync("localStorage.setItem", PrefsKey, System.Text.Json.JsonSerializer.Serialize(new Prefs(_rate, _showTranslation, _showPanel))); }
+        catch (JSException) { /* navegação privada: vale só para esta aula */ }
+    }
+}

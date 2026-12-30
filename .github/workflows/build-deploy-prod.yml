@@ -66,6 +66,12 @@ jobs:
         uses: actions/checkout@v4
 
       # -----------------------------
+      # CONTEÚDO DO CURSO (nunca pode entrar no repositório)
+      # -----------------------------
+      - name: Check private content
+        run: bash .github/scripts/check-private-content.sh
+
+      # -----------------------------
       # .NET 10
       # -----------------------------
       - name: Setup .NET
@@ -92,6 +98,12 @@ jobs:
       # -----------------------------
       - name: Build
         run: dotnet build --configuration Release --no-restore
+
+      # -----------------------------
+      # TESTES (se falharem, nada é publicado)
+      # -----------------------------
+      - name: Test
+        run: dotnet test tests/FluentFlow.Tests/FluentFlow.Tests.csproj --configuration Release --no-build
 
       # ==========================================================
       # INJECÇÃO DE SECRETS NO appsettings.json DA API
@@ -342,51 +354,3 @@ jobs:
           echo "deploy_api = ${{ github.event.inputs.deploy_api }}"
           echo "deploy_web = ${{ github.event.inputs.deploy_web }}"
           echo "Apenas o build foi executado."
-
-      # -----------------------------
-      # NOTIFICAÇÃO DE SUCESSO (BREVO)
-      # -----------------------------
-      - name: Email success notification
-        if: success()
-        run: |
-          ENVIRONMENT="${{ github.event.inputs.environment }}"
-          BRANCH="${{ github.ref_name }}"
-          DEPLOY_API="${{ github.event.inputs.deploy_api }}"
-          DEPLOY_WEB="${{ github.event.inputs.deploy_web }}"
-          RUN_SQL="${{ github.event.inputs.run_sql_script }}"
-          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-
-          curl -X POST "https://api.brevo.com/v3/smtp/email" \
-          -H "accept: application/json" \
-          -H "api-key: ${{ secrets.BREVO_API_KEY }}" \
-          -H "content-type: application/json" \
-          -d "{
-                \"sender\": { \"email\": \"${{ secrets.BREVO_FROM_EMAIL }}\" },
-                \"to\": [{ \"email\": \"${{ secrets.BREVO_TO_EMAIL }}\" }],
-                \"subject\": \"✔ Deploy OK — FluentFlow [${ENVIRONMENT^^}] — Branch: ${BRANCH}\",
-                \"htmlContent\": \"<h2 style='color:#2e7d32'>✔ Deploy concluído com sucesso</h2><table style='border-collapse:collapse;width:100%'><tr><td style='padding:6px;font-weight:bold'>Workflow</td><td style='padding:6px'>Build and Deploy — FluentFlow</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Ambiente</td><td style='padding:6px'>${ENVIRONMENT^^}</td></tr><tr><td style='padding:6px;font-weight:bold'>Branch</td><td style='padding:6px'>${BRANCH}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Deploy API</td><td style='padding:6px'>${DEPLOY_API}</td></tr><tr><td style='padding:6px;font-weight:bold'>Deploy WEB</td><td style='padding:6px'>${DEPLOY_WEB}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Script SQL</td><td style='padding:6px'>${RUN_SQL}</td></tr><tr><td style='padding:6px;font-weight:bold'>Runner</td><td style='padding:6px'>${{ runner.os }}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Data/Hora</td><td style='padding:6px'>$(date -u '+%Y-%m-%d %H:%M:%S UTC')</td></tr></table><br><a href='${RUN_URL}' style='background:#1976d2;color:white;padding:10px 20px;text-decoration:none;border-radius:4px'>Ver no GitHub Actions</a>\"
-              }"
-
-      # -----------------------------
-      # NOTIFICAÇÃO DE ERRO (BREVO)
-      # -----------------------------
-      - name: Email failure notification
-        if: failure()
-        run: |
-          ENVIRONMENT="${{ github.event.inputs.environment }}"
-          BRANCH="${{ github.ref_name }}"
-          DEPLOY_API="${{ github.event.inputs.deploy_api }}"
-          DEPLOY_WEB="${{ github.event.inputs.deploy_web }}"
-          RUN_SQL="${{ github.event.inputs.run_sql_script }}"
-          RUN_URL="https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-
-          curl -X POST "https://api.brevo.com/v3/smtp/email" \
-          -H "accept: application/json" \
-          -H "api-key: ${{ secrets.BREVO_API_KEY }}" \
-          -H "content-type: application/json" \
-          -d "{
-                \"sender\": { \"email\": \"${{ secrets.BREVO_FROM_EMAIL }}\" },
-                \"to\": [{ \"email\": \"${{ secrets.BREVO_TO_EMAIL }}\" }],
-                \"subject\": \"❌ Deploy Falhou — FluentFlow [${ENVIRONMENT^^}] — Branch: ${BRANCH}\",
-                \"htmlContent\": \"<h2 style='color:#c62828'>❌ Deploy falhou</h2><table style='border-collapse:collapse;width:100%'><tr><td style='padding:6px;font-weight:bold'>Workflow</td><td style='padding:6px'>Build and Deploy — FluentFlow</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Ambiente</td><td style='padding:6px'>${ENVIRONMENT^^}</td></tr><tr><td style='padding:6px;font-weight:bold'>Branch</td><td style='padding:6px'>${BRANCH}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Deploy API</td><td style='padding:6px'>${DEPLOY_API}</td></tr><tr><td style='padding:6px;font-weight:bold'>Deploy WEB</td><td style='padding:6px'>${DEPLOY_WEB}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Script SQL</td><td style='padding:6px'>${RUN_SQL}</td></tr><tr><td style='padding:6px;font-weight:bold'>Runner</td><td style='padding:6px'>${{ runner.os }}</td></tr><tr style='background:#f5f5f5'><td style='padding:6px;font-weight:bold'>Data/Hora</td><td style='padding:6px'>$(date -u '+%Y-%m-%d %H:%M:%S UTC')</td></tr></table><br><p style='color:#c62828'>Verifique os logs no GitHub Actions para mais detalhes.</p><a href='${RUN_URL}' style='background:#c62828;color:white;padding:10px 20px;text-decoration:none;border-radius:4px'>Ver logs no GitHub Actions</a>\"
-              }"

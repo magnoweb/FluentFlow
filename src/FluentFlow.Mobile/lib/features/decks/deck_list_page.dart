@@ -15,7 +15,7 @@ class DeckListPage extends ConsumerWidget {
     final decks = ref.watch(decksProvider);
 
     return Scaffold(
-      appBar: FFAppBar(title: l10n.decksTitle),
+      appBar: FFAppBar(title: l10n.decksTitle, showBack: false),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(decksProvider.future),
         child: decks.when(
@@ -53,7 +53,7 @@ class DeckListPage extends ConsumerWidget {
                           '${d.language.toUpperCase()} · ${l10n.decksTotalCards(d.totalCards)}',
                         ),
                         trailing: FilledButton(
-                          onPressed: () => context.go('/study/${d.id}/plan'),
+                          onPressed: () => context.push('/study/${d.id}/plan'),
                           child: Text(l10n.commonStudy),
                         ),
                         onTap: () => context.go('/decks/${d.id}'),
