@@ -274,14 +274,21 @@ jobs:
           FTP_PASS: ${{ secrets.FTP_PASS }}
           TARGET_DIR: ${{ env.API_DIR }}
         run: |
-          if curl -sS --ftp-pasv \
-            --user "${FTP_USER}:${FTP_PASS}" \
-            -Q "+DELE app_offline.htm" \
-            "ftp://${FTP_SERVER}${TARGET_DIR}"; then
-            echo "app_offline.htm removido de ${TARGET_DIR}"
-          else
-            echo "::warning::Nao foi possivel confirmar a remocao de app_offline.htm em ${TARGET_DIR} (pode ja nao existir, ou o site pode ter ficado offline) - verificar manualmente."
-          fi
+          # O comando segue depois da listagem ("-"). Com "+", o curl do Ubuntu 24.04 ignorava-o sem dar erro.
+          for attempt in 1 2 3 4 5; do
+            curl -sS --ftp-pasv --user "${FTP_USER}:${FTP_PASS}" \
+              -Q "-DELE app_offline.htm" -o /dev/null "ftp://${FTP_SERVER}${TARGET_DIR}" || true
+
+            # Só acaba bem se a pasta já não tiver o ficheiro
+            if files=$(curl -sS --ftp-pasv --list-only --user "${FTP_USER}:${FTP_PASS}" "ftp://${FTP_SERVER}${TARGET_DIR}") \
+              && ! grep -qi '^app_offline\.htm' <<< "$files"; then
+              echo "app_offline.htm removido de ${TARGET_DIR}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::O site continua offline: apague app_offline.htm em ${TARGET_DIR} por FTP."
+          exit 1
 
       # -----------------------------
       # PÔR A WEB OFFLINE (app_offline.htm via FTP)
@@ -336,14 +343,21 @@ jobs:
           FTP_PASS: ${{ secrets.FTP_PASS }}
           TARGET_DIR: ${{ env.WEB_DIR }}
         run: |
-          if curl -sS --ftp-pasv \
-            --user "${FTP_USER}:${FTP_PASS}" \
-            -Q "+DELE app_offline.htm" \
-            "ftp://${FTP_SERVER}${TARGET_DIR}"; then
-            echo "app_offline.htm removido de ${TARGET_DIR}"
-          else
-            echo "::warning::Nao foi possivel confirmar a remocao de app_offline.htm em ${TARGET_DIR} (pode ja nao existir, ou o site pode ter ficado offline) - verificar manualmente."
-          fi
+          # O comando segue depois da listagem ("-"). Com "+", o curl do Ubuntu 24.04 ignorava-o sem dar erro.
+          for attempt in 1 2 3 4 5; do
+            curl -sS --ftp-pasv --user "${FTP_USER}:${FTP_PASS}" \
+              -Q "-DELE app_offline.htm" -o /dev/null "ftp://${FTP_SERVER}${TARGET_DIR}" || true
+
+            # Só acaba bem se a pasta já não tiver o ficheiro
+            if files=$(curl -sS --ftp-pasv --list-only --user "${FTP_USER}:${FTP_PASS}" "ftp://${FTP_SERVER}${TARGET_DIR}") \
+              && ! grep -qi '^app_offline\.htm' <<< "$files"; then
+              echo "app_offline.htm removido de ${TARGET_DIR}"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::O site continua offline: apague app_offline.htm em ${TARGET_DIR} por FTP."
+          exit 1
 
       # -----------------------------
       # DEPLOY IGNORADO
