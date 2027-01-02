@@ -130,8 +130,17 @@ public class ApiClient(HttpClient http)
         http.GetFromJsonAsync<DashboardDto>($"api/study/dashboard/{deckId}");
 
     /// <summary>Sessão em aberto que pode ser retomada para este deck+modo (null se não houver).</summary>
-    public Task<ResumableSessionDto?> GetResumableSessionAsync(Guid deckId, StudyMode mode) =>
-        http.GetFromJsonAsync<ResumableSessionDto?>($"api/study/resumable/{deckId}?mode={mode}");
+    public async Task<ResumableSessionDto?> GetResumableSessionAsync(Guid deckId, StudyMode mode)
+    {
+        // A API devolve corpo vazio quando não há sessão para retomar.
+        using var response = await http.GetAsync($"api/study/resumable/{deckId}?mode={mode}");
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadAsStringAsync();
+        return string.IsNullOrWhiteSpace(body) || body.Trim() == "null"
+            ? null
+            : System.Text.Json.JsonSerializer.Deserialize<ResumableSessionDto>(body,
+                new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+    }
 
     public async Task<ApiResult<Guid>> StartSessionAsync(StartSessionDto dto)
     {
